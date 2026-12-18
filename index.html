@@ -132,8 +132,62 @@
         display: inline-flex; align-items: center; min-height: 2.25rem;
       }
       .att-card { margin-top: 1rem; scroll-margin-top: 1rem; }
-      .att-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin-top: 0.75rem; }
-      .att-grid input[type="time"] { font-size: 1.25rem; font-weight: 700; text-align: center; padding: 0.625rem 0.5rem; }
+      .att-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin-top: 0.75rem; align-items: start; }
+      @media (max-width: 36rem) {
+        .att-grid { grid-template-columns: minmax(0, 1fr); }
+      }
+      .picker {
+        border: 1px solid var(--border); border-radius: var(--radius);
+        background: var(--surface-alt); padding: 0.875rem 0.75rem 0.75rem;
+      }
+      .picker-label { margin: 0 0 0.5rem; font-weight: 700; text-align: center; }
+      .digital {
+        display: flex; align-items: center; justify-content: center; gap: 0.625rem;
+        background: var(--surface); border: 1px solid var(--border); border-radius: 0.75rem;
+        padding: 0.4375rem 0.75rem;
+      }
+      .ampm {
+        border: 0; border-radius: 999px; background: var(--surface-alt); color: var(--dim);
+        font-weight: 800; font-size: 0.9375rem; padding: 0.375rem 0.75rem; white-space: nowrap;
+      }
+      .picker.pm .ampm { background: var(--accent); color: var(--on-accent); }
+      .digits {
+        display: inline-flex; align-items: center;
+        font-size: clamp(1.625rem, 6vw, 2.125rem); font-weight: 800; letter-spacing: 0.02em; line-height: 1;
+      }
+      .digits input {
+        width: 2.15ch; min-height: 0; border: 0; border-radius: 0.375rem; background: transparent;
+        padding: 0.125rem 0; text-align: center; font: inherit; color: inherit;
+      }
+      .digits input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+      .digits .colon { color: var(--dim); }
+      .h24 { margin: 0.375rem 0 0; text-align: center; font-size: 0.8125rem; color: var(--dim); }
+      .analog {
+        display: block; width: min(72vw, 15rem); height: auto; margin: 0.5rem auto 0;
+        touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer;
+      }
+      .analog .face { fill: var(--surface); stroke: var(--border); stroke-width: 2; }
+      .picker.pm .analog .face { fill: var(--class-bg); }
+      .analog .tick { stroke: var(--border); stroke-width: 1.5; }
+      .analog .tick.major { stroke: var(--dim); stroke-width: 2.5; }
+      .analog .num { fill: var(--dim); font-size: 13px; font-weight: 600; text-anchor: middle; dominant-baseline: central; }
+      .analog .num.major { fill: var(--text); font-size: 15px; font-weight: 800; }
+      .analog .period-text { fill: var(--dim); font-size: 12px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+      .analog .hand { cursor: grab; }
+      .analog .hand:focus { outline: none; }
+      .analog .hand .hit { stroke: transparent; stroke-width: 30; stroke-linecap: round; pointer-events: stroke; }
+      .analog .hour-hand .shaft { stroke: var(--text); stroke-width: 7; stroke-linecap: round; }
+      .analog .hour-hand .tip { fill: var(--text); }
+      .analog .minute-hand .shaft { stroke: var(--accent); stroke-width: 5; stroke-linecap: round; }
+      .analog .minute-hand .tip { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+      .analog .hand:focus .tip { stroke: var(--today); stroke-width: 3; }
+      .analog .center-dot { fill: var(--text); stroke: var(--surface); stroke-width: 2; }
+      .step-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.375rem; margin-top: 0.625rem; }
+      .step-row button {
+        border: 1px solid var(--border); border-radius: 999px; background: var(--surface);
+        color: var(--dim); font-size: 0.875rem; font-weight: 600; padding: 0.25rem 0.75rem;
+      }
+      .clock-hint { margin: 0.625rem 0 0; text-align: center; }
       .att-quick { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.5rem; }
       .att-quick button {
         border: 0; border-radius: 999px; padding: 0.25rem 0.75rem;
@@ -374,18 +428,20 @@
         <h2>조퇴 · 지각 시간 계산</h2>
         <p class="small dim" style="margin:0.25rem 0 0">
           지문 찍은 입실·퇴실 시간을 넣으면 그날 인정되는 수업시간과
-          지각·조퇴 인정인지, 결석인지 바로 계산됩니다.
+          지각·조퇴 인정인지, 결석인지 바로 계산됩니다. 아날로그 시계의
+          시침·분침을 끌어서 맞추고, 오전/오후 버튼을 누르면 바로 바뀝니다.
         </p>
+        <input type="hidden" id="att-in" value="09:00" />
+        <input type="hidden" id="att-out" value="17:30" />
         <div class="att-grid">
-          <label class="field">
-            <span style="font-weight:600">입실 시간 (지문)</span>
-            <input type="time" id="att-in" aria-label="입실 시간" value="09:00" step="60" />
-          </label>
-          <label class="field">
-            <span style="font-weight:600">퇴실 시간 (지문)</span>
-            <input type="time" id="att-out" aria-label="퇴실 시간" value="17:30" step="60" />
-          </label>
+          <div class="picker" id="picker-in"></div>
+          <div class="picker" id="picker-out"></div>
         </div>
+        <p class="small dim clock-hint">
+          짧은 바늘은 시침, 긴 초록 바늘은 분침입니다. 시계 바깥쪽을 누르면
+          분침이, 안쪽을 누르면 시침이 그 위치로 움직입니다. 분침을 12시
+          방향 너머로 돌리면 시간과 오전/오후가 자동으로 넘어갑니다.
+        </p>
         <div class="att-quick">
           <button type="button" id="att-in-now">입실: 지금 시간</button>
           <button type="button" id="att-out-now">퇴실: 지금 시간</button>
@@ -1330,6 +1386,243 @@
         return null;
       }
 
+      // 전자시계 + 아날로그 시계 시간 설정.
+      // 오전/오후 버튼을 누르면 12시간이 바로 바뀌고, 시침·분침을 끌어서
+      // 맞출 수 있다. 분침이 12시 방향을 넘으면 시간과 오전/오후가 자동으로
+      // 넘어가고, 시침이 12시를 넘겨도 오전/오후가 바뀐다.
+      // 실제 값은 숨은 입력(att-in/att-out)의 24시간 표기가 기준이다.
+      var ATT_PICKERS = [];
+
+      function attPad2(n) { return String(n).padStart(2, "0"); }
+
+      function attSetTotal(inputId, total) {
+        total = ((Math.round(total) % 1440) + 1440) % 1440;
+        document.getElementById(inputId).value =
+          attPad2(Math.floor(total / 60)) + ":" + attPad2(total % 60);
+        renderAttendance();
+      }
+
+      function attClockSvg(label) {
+        var parts = [];
+        var i, angle, rad;
+        for (i = 0; i < 60; i++) {
+          angle = i * 6;
+          rad = angle * Math.PI / 180;
+          var r1 = i % 5 === 0 ? 86 : 90;
+          parts.push('<line class="tick' + (i % 5 === 0 ? " major" : "") + '" x1="' +
+            (100 + r1 * Math.sin(rad)).toFixed(1) + '" y1="' + (100 - r1 * Math.cos(rad)).toFixed(1) +
+            '" x2="' + (100 + 94 * Math.sin(rad)).toFixed(1) + '" y2="' +
+            (100 - 94 * Math.cos(rad)).toFixed(1) + '" />');
+        }
+        for (i = 1; i <= 12; i++) {
+          rad = i * 30 * Math.PI / 180;
+          parts.push('<text class="num' + (i % 3 === 0 ? " major" : "") + '" x="' +
+            (100 + 74 * Math.sin(rad)).toFixed(1) + '" y="' + (100 - 74 * Math.cos(rad)).toFixed(1) +
+            '">' + i + "</text>");
+        }
+        return '<svg class="analog" viewBox="0 0 200 200" role="group" aria-label="' + label +
+          ' 아날로그 시계. 시침과 분침을 끌어서 설정합니다">' +
+          '<circle class="face" cx="100" cy="100" r="96" />' + parts.join("") +
+          '<text class="period-text" x="100" y="140"></text>' +
+          '<g class="hand hour-hand" tabindex="0" role="slider" aria-label="' + label +
+          ' 시침. 방향키로 1시간씩 조절" aria-valuemin="1" aria-valuemax="12">' +
+          '<line class="hit" x1="100" y1="112" x2="100" y2="52" />' +
+          '<line class="shaft" x1="100" y1="112" x2="100" y2="52" />' +
+          '<circle class="tip" cx="100" cy="52" r="8" /></g>' +
+          '<g class="hand minute-hand" tabindex="0" role="slider" aria-label="' + label +
+          ' 분침. 방향키로 1분씩, Shift와 함께 누르면 10분씩 조절" aria-valuemin="0" aria-valuemax="59">' +
+          '<line class="hit" x1="100" y1="114" x2="100" y2="28" />' +
+          '<line class="shaft" x1="100" y1="114" x2="100" y2="28" />' +
+          '<circle class="tip" cx="100" cy="28" r="7" /></g>' +
+          '<circle class="center-dot" cx="100" cy="100" r="6" /></svg>';
+      }
+
+      function attBuildPicker(rootId, inputId, label) {
+        var root = document.getElementById(rootId);
+        root.innerHTML =
+          '<p class="picker-label">' + label + " 시간 (지문)</p>" +
+          '<div class="digital">' +
+            '<button type="button" class="ampm" aria-pressed="false"></button>' +
+            '<span class="digits">' +
+              '<input class="dh" type="text" inputmode="numeric" maxlength="2" aria-label="' +
+                label + ' 시, 1부터 12 사이" />' +
+              '<span class="colon">:</span>' +
+              '<input class="dm" type="text" inputmode="numeric" maxlength="2" aria-label="' +
+                label + ' 분, 0부터 59 사이" />' +
+            "</span>" +
+          "</div>" +
+          '<p class="h24"></p>' +
+          attClockSvg(label) +
+          '<div class="step-row">' +
+            [-10, -1, 1, 10].map(function (step) {
+              return '<button type="button" data-step="' + step + '" aria-label="' + label + " " +
+                Math.abs(step) + "분 " + (step < 0 ? "빼기" : "더하기") + '">' +
+                (step < 0 ? "-" : "+") + Math.abs(step) + "분</button>";
+            }).join("") +
+          "</div>";
+
+        var picker = {
+          root: root, inputId: inputId, label: label,
+          ampm: root.querySelector(".ampm"),
+          dh: root.querySelector(".dh"),
+          dm: root.querySelector(".dm"),
+          h24: root.querySelector(".h24"),
+          svg: root.querySelector(".analog"),
+          periodText: root.querySelector(".period-text"),
+          hourHand: root.querySelector(".hour-hand"),
+          minuteHand: root.querySelector(".minute-hand")
+        };
+        ATT_PICKERS.push(picker);
+
+        function total() { return attParse(document.getElementById(inputId).value); }
+
+        // 오전/오후 클릭 시 자동으로 반대쪽으로 바뀐다.
+        picker.ampm.addEventListener("click", function () {
+          attSetTotal(inputId, total() + 720);
+        });
+
+        root.querySelectorAll(".step-row button").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            attSetTotal(inputId, total() + Number(btn.dataset.step));
+          });
+        });
+
+        // 전자시계 숫자 직접 입력 (시는 1~12, 오전/오후는 그대로 유지).
+        [picker.dh, picker.dm].forEach(function (input) {
+          input.addEventListener("focus", function () { input.select(); });
+          input.addEventListener("keydown", function (e) {
+            if (e.key === "Enter") input.blur();
+          });
+        });
+        picker.dh.addEventListener("change", function () {
+          var v = parseInt(picker.dh.value, 10);
+          var t = total();
+          if (v >= 1 && v <= 12) {
+            attSetTotal(inputId, (t >= 720 ? 720 : 0) + (v % 12) * 60 + (t % 60));
+          } else {
+            attSyncPickers();
+          }
+        });
+        picker.dm.addEventListener("change", function () {
+          var v = parseInt(picker.dm.value, 10);
+          var t = total();
+          if (v >= 0 && v <= 59) {
+            attSetTotal(inputId, Math.floor(t / 60) * 60 + v);
+          } else {
+            attSyncPickers();
+          }
+        });
+
+        // 키보드로 바늘 조절.
+        picker.hourHand.addEventListener("keydown", function (e) {
+          if (e.key === "ArrowUp" || e.key === "ArrowRight") { e.preventDefault(); attSetTotal(inputId, total() + 60); }
+          if (e.key === "ArrowDown" || e.key === "ArrowLeft") { e.preventDefault(); attSetTotal(inputId, total() - 60); }
+        });
+        picker.minuteHand.addEventListener("keydown", function (e) {
+          var step = e.shiftKey ? 10 : 1;
+          if (e.key === "ArrowUp" || e.key === "ArrowRight") { e.preventDefault(); attSetTotal(inputId, total() + step); }
+          if (e.key === "ArrowDown" || e.key === "ArrowLeft") { e.preventDefault(); attSetTotal(inputId, total() - step); }
+        });
+
+        // 바늘 끌기: 잡은 바늘(또는 누른 위치에 가까운 바늘)이 따라 움직인다.
+        var drag = null;
+        function pointerPos(e) {
+          var rect = picker.svg.getBoundingClientRect();
+          var x = (e.clientX - rect.left) / rect.width * 200;
+          var y = (e.clientY - rect.top) / rect.height * 200;
+          var dx = x - 100, dy = y - 100;
+          return {
+            r: Math.hypot(dx, dy),
+            angle: (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360
+          };
+        }
+        function angleDiff(a, b) {
+          var d = Math.abs(a - b) % 360;
+          return d > 180 ? 360 - d : d;
+        }
+        function pickHand(pos) {
+          var t = total();
+          var hourAngle = ((Math.floor(t / 60) % 12) + (t % 60) / 60) * 30;
+          var minuteAngle = (t % 60) * 6;
+          var perpHour = pos.r * Math.sin(angleDiff(pos.angle, hourAngle) * Math.PI / 180);
+          var perpMinute = pos.r * Math.sin(angleDiff(pos.angle, minuteAngle) * Math.PI / 180);
+          var nearHour = perpHour < 16 && pos.r < 68;
+          var nearMinute = perpMinute < 16 && pos.r < 96;
+          if (nearHour && nearMinute) return pos.r > 58 ? "minute" : "hour";
+          if (nearHour) return "hour";
+          if (nearMinute) return "minute";
+          return pos.r > 60 ? "minute" : "hour";
+        }
+        function applyHand(hand, angle, isMove) {
+          var t = total();
+          var minute = t % 60;
+          if (hand === "minute") {
+            var newMinute = Math.round(angle / 6) % 60;
+            var next = Math.floor(t / 60) * 60 + newMinute;
+            // 끌면서 12시 방향을 넘으면 시간(과 오전/오후)이 자동으로 넘어간다.
+            if (isMove && minute >= 50 && newMinute <= 10) next += 60;
+            if (isMove && minute <= 10 && newMinute >= 50) next -= 60;
+            attSetTotal(inputId, next);
+          } else {
+            var newHour12 = Math.round(angle / 30) % 12;
+            var prevHour12 = Math.floor(t / 60) % 12;
+            var nextHour = (t >= 720 ? 720 : 0) + newHour12 * 60 + minute;
+            // 끌면서 12시를 넘으면 오전/오후가 자동으로 바뀐다.
+            if (isMove && prevHour12 === 11 && newHour12 === 0) nextHour += 720;
+            if (isMove && prevHour12 === 0 && newHour12 === 11) nextHour -= 720;
+            attSetTotal(inputId, nextHour);
+          }
+        }
+        picker.svg.addEventListener("pointerdown", function (e) {
+          var pos = pointerPos(e);
+          if (pos.r < 12) return;
+          e.preventDefault();
+          try { picker.svg.setPointerCapture(e.pointerId); } catch (err) { /* 캡처 실패해도 끌기는 동작 */ }
+          drag = { hand: pickHand(pos), id: e.pointerId };
+          applyHand(drag.hand, pos.angle, false);
+        });
+        picker.svg.addEventListener("pointermove", function (e) {
+          if (!drag || e.pointerId !== drag.id) return;
+          e.preventDefault();
+          applyHand(drag.hand, pointerPos(e).angle, true);
+        });
+        function endDrag(e) {
+          if (drag && e.pointerId === drag.id) drag = null;
+        }
+        picker.svg.addEventListener("pointerup", endDrag);
+        picker.svg.addEventListener("pointercancel", endDrag);
+      }
+
+      // 숨은 입력값을 전자시계·아날로그 시계 양쪽에 반영한다.
+      function attSyncPickers() {
+        ATT_PICKERS.forEach(function (picker) {
+          var t = attParse(document.getElementById(picker.inputId).value);
+          if (t === null) return;
+          var isPm = t >= 720;
+          var hour12 = Math.floor(t / 60) % 12 === 0 ? 12 : Math.floor(t / 60) % 12;
+          var minute = t % 60;
+          picker.root.classList.toggle("pm", isPm);
+          picker.ampm.textContent = (isPm ? "오후" : "오전") + " ⇄";
+          picker.ampm.setAttribute("aria-pressed", isPm ? "true" : "false");
+          picker.ampm.setAttribute("aria-label", picker.label + " " + (isPm ? "오후" : "오전") +
+            ", 눌러서 " + (isPm ? "오전으로" : "오후로") + " 바꾸기");
+          if (document.activeElement !== picker.dh) picker.dh.value = attPad2(hour12);
+          if (document.activeElement !== picker.dm) picker.dm.value = attPad2(minute);
+          picker.h24.textContent = "24시간 표기 " + attPad2(Math.floor(t / 60)) + ":" + attPad2(minute);
+          picker.periodText.textContent = isPm ? "오후" : "오전";
+          picker.hourHand.setAttribute("transform",
+            "rotate(" + (((Math.floor(t / 60) % 12) + minute / 60) * 30) + " 100 100)");
+          picker.minuteHand.setAttribute("transform", "rotate(" + (minute * 6) + " 100 100)");
+          picker.hourHand.setAttribute("aria-valuenow", String(hour12));
+          picker.hourHand.setAttribute("aria-valuetext", attClock(t) + " 시침");
+          picker.minuteHand.setAttribute("aria-valuenow", String(minute));
+          picker.minuteHand.setAttribute("aria-valuetext", minute + "분");
+        });
+      }
+
+      attBuildPicker("picker-in", "att-in", "입실");
+      attBuildPicker("picker-out", "att-out", "퇴실");
+
       function attBuildTimeline() {
         var segments = [
           { start: ATT_BLOCKS[0][0], end: ATT_BLOCKS[0][1], label: "오전 수업 3시간", lunch: false },
@@ -1359,6 +1652,7 @@
         var inMin = attParse(document.getElementById("att-in").value);
         var outMin = attParse(document.getElementById("att-out").value);
         var out = document.getElementById("att-output");
+        attSyncPickers();
         attUpdateTimeline(inMin, outMin);
 
         if (inMin === null || outMin === null) {
