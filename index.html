@@ -402,13 +402,13 @@
           </div>
         </div>
         <p class="small dim" style="margin:0.5rem 0 0">
-          기준: 1~3교시 09:00~11:50, 점심 11:50~12:40, 4~8교시 12:40~17:30.
-          50분 수업 1교시를 1시간으로 환산해 하루 8시간으로 계산합니다.
-          인정 수업시간이 4시간을 넘어야 지각·조퇴로 인정되고, 정확히
-          4시간이거나 그보다 적으면 결석입니다. 그래서 정상 입실(09:00)한
-          학생은 13:31부터 퇴실 지문을 찍어야 조퇴가 인정되고, 정상
-          퇴실(17:30)할 학생은 13:39까지 입실 지문을 찍어야 지각이
-          인정됩니다.
+          기준: 오전 수업 09:00~12:00(3시간), 점심 12:00~12:30(30분 제외),
+          오후 수업 12:30~17:30(5시간)으로 하루 8시간입니다. 입실~퇴실
+          시간에서 점심 30분을 빼서 계산합니다. 인정 수업시간이 4시간을
+          넘어야 지각·조퇴로 인정되고, 정확히 4시간이거나 그보다 적으면
+          결석입니다. 그래서 정상 입실(09:00)한 학생은 13:31부터 퇴실
+          지문을 찍어야 조퇴가 인정되고, 정상 퇴실(17:30)할 학생은
+          13:29까지 입실 지문을 찍어야 지각이 인정됩니다.
         </p>
       </section>
 
@@ -1263,16 +1263,14 @@
       }
 
       // 조퇴 · 지각 시간 계산.
-      // 하루 8교시(50분 수업 = 1시간 인정), 점심 11:50~12:40 제외.
+      // 단순 계산: 오전 09:00~12:00(3시간) + 오후 12:30~17:30(5시간) = 하루 8시간.
+      // 입실~퇴실 시간에서 점심 12:00~12:30(30분)과 겹친 만큼만 뺀다.
       // 인정 수업시간이 4시간을 넘어야 지각·조퇴 인정, 정확히 4시간이면 결석.
       // 정상 입실(09:00)이면 13:31부터 조퇴 인정, 정상 퇴실(17:30)이면
-      // 13:39까지 입실해야 지각 인정이다.
-      var ATT_PERIODS = [
-        [540, 590], [600, 650], [660, 710], [760, 810],
-        [820, 870], [880, 930], [940, 990], [1000, 1050]
-      ];
+      // 13:29까지 입실해야 지각 인정이다.
+      var ATT_BLOCKS = [[540, 720], [750, 1050]];
       var ATT_DAY_START = 540, ATT_DAY_END = 1050;
-      var ATT_LUNCH = [710, 760];
+      var ATT_LUNCH = [720, 750];
       var ATT_FULL = 480, ATT_MIN = 240;
 
       function attParse(value) {
@@ -1294,62 +1292,28 @@
         if (m === 0) return h + "시간";
         return h + "시간 " + m + "분";
       }
-      // 입실~퇴실 사이 수업 교시에 겹치는 시간을 50분=60분으로 환산한다.
+      // 인정 수업시간: 오전·오후 수업 구간과 겹치는 시간 그대로.
+      // 수업 시작 전 일찍 온 것, 수업 종료 후 늦게 나간 것은 세지 않는다.
       function attCredited(inMin, outMin) {
         var credited = 0;
-        ATT_PERIODS.forEach(function (p) {
-          var overlap = Math.min(outMin, p[1]) - Math.max(inMin, p[0]);
-          if (overlap > 0) credited += overlap * 60 / 50;
+        ATT_BLOCKS.forEach(function (b) {
+          var overlap = Math.min(outMin, b[1]) - Math.max(inMin, b[0]);
+          if (overlap > 0) credited += overlap;
         });
         return credited;
       }
-      // 점심을 뺀 실제 체류시간 (수업시간 안쪽만).
+      // 수업시간(09:00~17:30) 안쪽 체류시간과 그중 점심과 겹친 시간.
       function attStay(inMin, outMin) {
         var start = Math.max(inMin, ATT_DAY_START);
         var end = Math.min(outMin, ATT_DAY_END);
-        if (end <= start) return 0;
-        var lunchOverlap = Math.max(0, Math.min(end, ATT_LUNCH[1]) - Math.max(start, ATT_LUNCH[0]));
-        return (end - start) - lunchOverlap;
+        return Math.max(0, end - start);
       }
-      // 이 입실 시간으로 정확히 4시간을 채우는 가장 이른 퇴실 시각.
-      function attEarliestOut(inMin) {
-        var remaining = ATT_MIN;
-        for (var i = 0; i < ATT_PERIODS.length; i++) {
-          var start = Math.max(inMin, ATT_PERIODS[i][0]);
-          if (start >= ATT_PERIODS[i][1]) continue;
-          var avail = (ATT_PERIODS[i][1] - start) * 60 / 50;
-          if (remaining <= avail) return Math.ceil(start + remaining * 50 / 60);
-          remaining -= avail;
-        }
-        return null;
+      function attLunchOverlap(inMin, outMin) {
+        return Math.max(0, Math.min(outMin, ATT_LUNCH[1]) - Math.max(inMin, ATT_LUNCH[0]));
       }
-      // 이 퇴실 시간으로 정확히 4시간을 채우는 가장 늦은 입실 시각.
-      function attLatestIn(outMin) {
-        var remaining = ATT_MIN;
-        for (var i = ATT_PERIODS.length - 1; i >= 0; i--) {
-          var end = Math.min(outMin, ATT_PERIODS[i][1]);
-          if (end <= ATT_PERIODS[i][0]) continue;
-          var avail = (end - ATT_PERIODS[i][0]) * 60 / 50;
-          if (remaining <= avail) return Math.floor(end - remaining * 50 / 60);
-          remaining -= avail;
-        }
-        return null;
-      }
-      // 4시간을 넘어야 인정된다. 정확히 4시간에서 멈추면 결석이다.
-      // 다만 정확히 4시간을 채우는 시각을 1분이라도 넘겨 퇴실하거나,
-      // 그 시각보다 1분이라도 먼저 입실하면 4시간을 넘긴 것으로 인정한다.
-      // (정상 입실 13:31 퇴실, 정상 퇴실 13:39 입실이 이 경우다. 쉬는 시간에
-      // 찍어도 인정 수업시간은 정확히 4시간으로 표시되지만 판정은 인정이다.)
-      // 수업 시작 전 일찍 온 것, 수업 종료 후 늦게 나간 것은 세지 않는다.
+      // 4시간을 넘어야 인정된다. 정확히 4시간이면 결석이다.
       function attRecognized(inMin, outMin) {
-        var credited = attCredited(inMin, outMin);
-        if (credited > ATT_MIN + 0.01) return true;
-        if (Math.abs(credited - ATT_MIN) > 0.01) return false;
-        var exactOut = attEarliestOut(inMin);
-        if (exactOut !== null && exactOut < ATT_DAY_END && outMin > exactOut) return true;
-        var exactIn = attLatestIn(outMin);
-        if (exactIn !== null && exactIn > ATT_DAY_START && inMin < exactIn) return true;
-        return false;
+        return attCredited(inMin, outMin) > ATT_MIN;
       }
       // 이 입실 시간으로 인정되는 가장 이른 퇴실 시각 (정상 퇴실까지만).
       function attEarliestRecognizedOut(inMin) {
@@ -1367,22 +1331,17 @@
       }
 
       function attBuildTimeline() {
-        var segments = [];
-        var cursor = ATT_DAY_START;
-        ATT_PERIODS.forEach(function (p, i) {
-          if (p[0] > cursor) {
-            segments.push({ start: cursor, end: p[0], label: "", lunch: cursor === ATT_LUNCH[0] });
-          }
-          segments.push({ start: p[0], end: p[1], label: String(i + 1), lunch: false });
-          cursor = p[1];
-        });
+        var segments = [
+          { start: ATT_BLOCKS[0][0], end: ATT_BLOCKS[0][1], label: "오전 수업 3시간", lunch: false },
+          { start: ATT_LUNCH[0], end: ATT_LUNCH[1], label: "", lunch: true },
+          { start: ATT_BLOCKS[1][0], end: ATT_BLOCKS[1][1], label: "오후 수업 5시간", lunch: false }
+        ];
         document.getElementById("att-bar").innerHTML = segments.map(function (s) {
           var width = (s.end - s.start) / (ATT_DAY_END - ATT_DAY_START) * 100;
           return '<span class="att-seg' + (s.lunch ? " lunch" : "") + '" data-start="' + s.start +
             '" data-end="' + s.end + '" style="width:' + width + '%">' +
             '<span class="fill"></span>' +
             (s.label ? '<span class="seg-label">' + s.label + "</span>" : "") +
-            (s.lunch ? '<span class="seg-label">점심</span>' : "") +
             "</span>";
         }).join("");
       }
@@ -1428,12 +1387,8 @@
             " 퇴실로 하루 8시간 모두 인정됩니다.";
         } else if (recognized) {
           status = (late && early) ? "지각 · 조퇴 인정" : late ? "지각 인정" : "조퇴 인정";
-          if (exact) cls = " boundary";
-          reason = exact
-            ? "인정 수업시간은 정확히 4시간이지만, 4시간을 채우는 기준 시각을 " +
-              "넘겨 찍은 지문 기록이 있어 4시간을 넘긴 것으로 인정됩니다."
-            : "인정 수업시간 " + attDuration(credited) + "로 기준 4시간을 " +
-              attDuration(credited - ATT_MIN) + " 넘겼습니다.";
+          reason = "인정 수업시간 " + attDuration(credited) + "로 기준 4시간을 " +
+            attDuration(credited - ATT_MIN) + " 넘겼습니다.";
         } else {
           status = "결석 처리";
           cls = " absent";
@@ -1473,12 +1428,15 @@
             "까지</strong> 찍어야 지각이 인정됩니다.");
         }
         if (exact && (late || early)) {
-          guides.push(recognized
-            ? "아슬아슬한 경계입니다. 정확히 4시간을 채우는 시각에서 멈추면 결석이니, 지문은 그 시각을 1분이라도 넘겨 찍어야 합니다."
-            : "정확히 4시간이면 결석입니다. 기준 시각을 1분이라도 넘겨 찍어 4시간을 넘겨야 합니다.");
+          guides.push("정확히 4시간이면 결석입니다. 1분이라도 더 있어야 4시간을 넘겨 인정됩니다.");
         }
-        guides.push("점심을 뺀 체류시간은 " + attDuration(attStay(inMin, outMin)) +
-          "입니다. 인정 수업시간은 50분 수업 1교시를 1시간으로 환산한 값이라 체류시간과 조금 다릅니다.");
+        var lunchMin = attLunchOverlap(inMin, outMin);
+        guides.push(lunchMin > 0
+          ? "계산: 수업시간 안쪽 체류 " + attDuration(attStay(inMin, outMin)) +
+            "에서 점심 " + attDuration(lunchMin) + "을 빼면 인정 수업시간 " +
+            attDuration(credited) + "입니다."
+          : "계산: 점심시간과 겹치지 않아, 수업시간 안쪽 체류 " +
+            attDuration(attStay(inMin, outMin)) + "이 그대로 인정 수업시간입니다.");
 
         out.innerHTML =
           '<div class="att-result' + cls + '" aria-live="polite">' +
