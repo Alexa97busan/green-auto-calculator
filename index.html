@@ -23,6 +23,8 @@
         --sat: #175cd3;
         --class-bg: #e7f4ec;
         --today: #dc6803;
+        --warn: #b54708;
+        --warn-bg: #fffaeb;
         --radius: 12px;
       }
       @media (prefers-color-scheme: dark) {
@@ -41,6 +43,8 @@
           --sat: #84c5ff;
           --class-bg: #1c3529;
           --today: #ffb020;
+          --warn: #ffb020;
+          --warn-bg: #3a2a12;
         }
       }
       * { box-sizing: border-box; }
@@ -66,7 +70,7 @@
       .dim { color: var(--dim); }
       .small { font-size: 0.875rem; line-height: 1.5; }
       .red { color: var(--holiday); }
-      input[type="date"], input[type="number"], input[type="text"] {
+      input[type="date"], input[type="number"], input[type="text"], input[type="time"] {
         width: 100%;
         border: 1px solid var(--border);
         border-radius: 0.5rem;
@@ -121,6 +125,51 @@
         padding: 0.5rem 1rem; font-weight: 600; white-space: nowrap;
       }
       .share-msg { margin: 0.5rem 0 0; font-size: 0.875rem; color: var(--accent); font-weight: 600; }
+      .quick-nav { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-bottom: 0.75rem; }
+      .quick-nav a {
+        border: 1px solid var(--border); border-radius: 999px; background: var(--surface);
+        padding: 0.375rem 0.875rem; font-size: 0.875rem; font-weight: 600; text-decoration: none;
+        display: inline-flex; align-items: center; min-height: 2.25rem;
+      }
+      .att-card { margin-top: 1rem; scroll-margin-top: 1rem; }
+      .att-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin-top: 0.75rem; }
+      .att-grid input[type="time"] { font-size: 1.25rem; font-weight: 700; text-align: center; padding: 0.625rem 0.5rem; }
+      .att-quick { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.5rem; }
+      .att-quick button {
+        border: 0; border-radius: 999px; padding: 0.25rem 0.75rem;
+        background: var(--surface-alt); color: var(--dim); font-size: 0.875rem;
+      }
+      .att-result { margin-top: 1rem; border-radius: var(--radius); padding: 1rem; background: var(--class-bg); }
+      .att-result.absent { background: var(--holiday-bg); }
+      .att-result.boundary { background: var(--warn-bg); }
+      .att-status { font-size: 1.625rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; margin: 0; color: var(--accent); }
+      .att-result.absent .att-status { color: var(--holiday); }
+      .att-result.boundary .att-status { color: var(--warn); }
+      .att-reason { margin: 0.375rem 0 0; font-size: 0.9375rem; line-height: 1.5; }
+      .att-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin-top: 0.875rem; text-align: center; }
+      .att-stats .a-num { display: block; font-size: clamp(1rem, 4.5vw, 1.25rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; overflow-wrap: anywhere; }
+      .att-stats .a-label { display: block; font-size: 0.8125rem; color: var(--dim); margin-top: 0.125rem; }
+      .att-guide { list-style: none; margin: 0.875rem 0 0; padding: 0.875rem 0 0; border-top: 1px solid var(--border); }
+      .att-guide li { font-size: 0.9375rem; line-height: 1.55; padding-left: 1rem; position: relative; }
+      .att-guide li + li { margin-top: 0.25rem; }
+      .att-guide li::before { content: ""; position: absolute; left: 0; top: 0.55em; width: 0.375rem; height: 0.375rem; border-radius: 50%; background: var(--accent); }
+      .att-result.absent .att-guide li::before { background: var(--holiday); }
+      .att-timeline { margin-top: 1.25rem; }
+      .att-bar { display: flex; height: 2.5rem; border: 1px solid var(--border); border-radius: 0.5rem; overflow: hidden; background: var(--surface); }
+      .att-seg { position: relative; min-width: 0; }
+      .att-seg + .att-seg { border-left: 1px solid var(--border); }
+      .att-seg .fill { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--accent); opacity: 0.28; }
+      .att-seg.lunch { background: var(--surface-alt); }
+      .att-seg.lunch .fill { background: var(--dim); opacity: 0.22; }
+      .att-seg .seg-label {
+        position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+        font-size: 0.75rem; color: var(--dim); pointer-events: none; white-space: nowrap; overflow: hidden;
+      }
+      .att-axis { position: relative; height: 1.25rem; margin-top: 0.25rem; font-size: 0.75rem; color: var(--dim); }
+      .att-axis span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+      .att-axis .axis-start { left: 0; transform: none; }
+      .att-axis .axis-end { right: 0; left: auto; transform: none; }
+      .att-axis .axis-mark { color: var(--warn); font-weight: 700; }
       .intro { margin: 1.25rem 0 0; }
       .scenario-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
       .ghost-btn {
@@ -267,8 +316,13 @@
   </head>
   <body>
     <main>
+      <nav class="quick-nav" aria-label="계산기 바로가기">
+        <a href="#start-date">개강일 계산</a>
+        <a href="#attendance">조퇴 · 지각 시간 계산</a>
+        <a href="#calendar">달력으로 보기</a>
+      </nav>
       <!-- 직접 계산 -->
-      <section class="card" aria-label="수료일과 수업일수로 개강일 직접 계산">
+      <section class="card" id="start-date" aria-label="수료일과 수업일수로 개강일 직접 계산">
         <h2>수료일 · 수업일수만 넣으면 개강일 계산</h2>
         <p class="small dim" style="margin:0.25rem 0 0">
           주말과 공휴일·대체공휴일·선거일은 쉬는 날로 빼고, 개강일과 수료일
@@ -315,8 +369,51 @@
         </div>
       </section>
 
+      <!-- 조퇴 · 지각 시간 계산 -->
+      <section class="card att-card" id="attendance" aria-label="조퇴와 지각 시간 계산">
+        <h2>조퇴 · 지각 시간 계산</h2>
+        <p class="small dim" style="margin:0.25rem 0 0">
+          지문 찍은 입실·퇴실 시간을 넣으면 그날 인정되는 수업시간과
+          지각·조퇴 인정인지, 결석인지 바로 계산됩니다.
+        </p>
+        <div class="att-grid">
+          <label class="field">
+            <span style="font-weight:600">입실 시간 (지문)</span>
+            <input type="time" id="att-in" aria-label="입실 시간" value="09:00" step="60" />
+          </label>
+          <label class="field">
+            <span style="font-weight:600">퇴실 시간 (지문)</span>
+            <input type="time" id="att-out" aria-label="퇴실 시간" value="17:30" step="60" />
+          </label>
+        </div>
+        <div class="att-quick">
+          <button type="button" id="att-in-now">입실: 지금 시간</button>
+          <button type="button" id="att-out-now">퇴실: 지금 시간</button>
+          <button type="button" id="att-reset">정상 출석으로 초기화</button>
+        </div>
+        <div id="att-output"></div>
+        <div class="att-timeline" aria-hidden="true">
+          <div class="att-bar" id="att-bar"></div>
+          <div class="att-axis">
+            <span class="axis-start">09:00</span>
+            <span style="left:38.2%">점심</span>
+            <span class="axis-mark" style="left:53.1%">13:31</span>
+            <span class="axis-end">17:30</span>
+          </div>
+        </div>
+        <p class="small dim" style="margin:0.5rem 0 0">
+          기준: 1~3교시 09:00~11:50, 점심 11:50~12:40, 4~8교시 12:40~17:30.
+          50분 수업 1교시를 1시간으로 환산해 하루 8시간으로 계산합니다.
+          인정 수업시간이 4시간을 넘어야 지각·조퇴로 인정되고, 정확히
+          4시간이거나 그보다 적으면 결석입니다. 그래서 정상 입실(09:00)한
+          학생은 13:31부터 퇴실 지문을 찍어야 조퇴가 인정되고, 정상
+          퇴실(17:30)할 학생은 13:39까지 입실 지문을 찍어야 지각이
+          인정됩니다.
+        </p>
+      </section>
+
       <!-- 달력 보기 -->
-      <details class="card cal-card" open>
+      <details class="card cal-card" id="calendar" open>
         <summary>
           달력으로 보기
           <span class="small dim" style="font-weight:400;margin-left:0.5rem">개강일부터 수료일까지</span>
@@ -560,12 +657,8 @@
       // 주소는 내부 주소라 그대로 복사하면 다른 사람이 열 수 없기 때문이다.
       // 쿼리와 해시에 같은 값을 모두 넣어, 공유 경로에서 한쪽이 떨어져도 다른 쪽으로
       // 입력값이 복원되게 한다.
-      // GitHub Pages 등 외부 주소에서 열렸으면 그 주소 그대로를 복사해
-      // 받는 사람도 같은 외부 페이지로 오게 한다. Muse 안에서 열렸을 때만
-      // 공개 공유 주소를 쓴다.
-      var SHARE_BASE = /\.github\.io$/.test(location.hostname)
-        ? location.origin + location.pathname
-        : "https://muse.ai/s/gwajeongpyeongga-gaegangil-0de7d86c-fu7sdzxi4xmcxj/jaWeZMYvDET4DWCc6HfUMT2kcDdYlCBoQVnzOdDgb40";
+      var SHARE_BASE =
+        "https://alexa97busan.github.io/green-auto-calculator/";
       var loadedFromLink = false;
 
       function validDateValue(value) {
@@ -1168,6 +1261,255 @@
         }
         render();
       }
+
+      // 조퇴 · 지각 시간 계산.
+      // 하루 8교시(50분 수업 = 1시간 인정), 점심 11:50~12:40 제외.
+      // 인정 수업시간이 4시간을 넘어야 지각·조퇴 인정, 정확히 4시간이면 결석.
+      // 정상 입실(09:00)이면 13:31부터 조퇴 인정, 정상 퇴실(17:30)이면
+      // 13:39까지 입실해야 지각 인정이다.
+      var ATT_PERIODS = [
+        [540, 590], [600, 650], [660, 710], [760, 810],
+        [820, 870], [880, 930], [940, 990], [1000, 1050]
+      ];
+      var ATT_DAY_START = 540, ATT_DAY_END = 1050;
+      var ATT_LUNCH = [710, 760];
+      var ATT_FULL = 480, ATT_MIN = 240;
+
+      function attParse(value) {
+        var m = /^(\d{2}):(\d{2})/.exec(value || "");
+        if (!m) return null;
+        return Number(m[1]) * 60 + Number(m[2]);
+      }
+      function attClock(minutes) {
+        var total = Math.round(minutes);
+        var h = Math.floor(total / 60), m = total % 60;
+        var period = h < 12 ? "오전" : "오후";
+        var h12 = h % 12 === 0 ? 12 : h % 12;
+        return period + " " + h12 + ":" + String(m).padStart(2, "0");
+      }
+      function attDuration(minutes) {
+        var total = Math.round(Math.abs(minutes));
+        var h = Math.floor(total / 60), m = total % 60;
+        if (h === 0) return m + "분";
+        if (m === 0) return h + "시간";
+        return h + "시간 " + m + "분";
+      }
+      // 입실~퇴실 사이 수업 교시에 겹치는 시간을 50분=60분으로 환산한다.
+      function attCredited(inMin, outMin) {
+        var credited = 0;
+        ATT_PERIODS.forEach(function (p) {
+          var overlap = Math.min(outMin, p[1]) - Math.max(inMin, p[0]);
+          if (overlap > 0) credited += overlap * 60 / 50;
+        });
+        return credited;
+      }
+      // 점심을 뺀 실제 체류시간 (수업시간 안쪽만).
+      function attStay(inMin, outMin) {
+        var start = Math.max(inMin, ATT_DAY_START);
+        var end = Math.min(outMin, ATT_DAY_END);
+        if (end <= start) return 0;
+        var lunchOverlap = Math.max(0, Math.min(end, ATT_LUNCH[1]) - Math.max(start, ATT_LUNCH[0]));
+        return (end - start) - lunchOverlap;
+      }
+      // 이 입실 시간으로 정확히 4시간을 채우는 가장 이른 퇴실 시각.
+      function attEarliestOut(inMin) {
+        var remaining = ATT_MIN;
+        for (var i = 0; i < ATT_PERIODS.length; i++) {
+          var start = Math.max(inMin, ATT_PERIODS[i][0]);
+          if (start >= ATT_PERIODS[i][1]) continue;
+          var avail = (ATT_PERIODS[i][1] - start) * 60 / 50;
+          if (remaining <= avail) return Math.ceil(start + remaining * 50 / 60);
+          remaining -= avail;
+        }
+        return null;
+      }
+      // 이 퇴실 시간으로 정확히 4시간을 채우는 가장 늦은 입실 시각.
+      function attLatestIn(outMin) {
+        var remaining = ATT_MIN;
+        for (var i = ATT_PERIODS.length - 1; i >= 0; i--) {
+          var end = Math.min(outMin, ATT_PERIODS[i][1]);
+          if (end <= ATT_PERIODS[i][0]) continue;
+          var avail = (end - ATT_PERIODS[i][0]) * 60 / 50;
+          if (remaining <= avail) return Math.floor(end - remaining * 50 / 60);
+          remaining -= avail;
+        }
+        return null;
+      }
+      // 4시간을 넘어야 인정된다. 정확히 4시간에서 멈추면 결석이다.
+      // 다만 정확히 4시간을 채우는 시각을 1분이라도 넘겨 퇴실하거나,
+      // 그 시각보다 1분이라도 먼저 입실하면 4시간을 넘긴 것으로 인정한다.
+      // (정상 입실 13:31 퇴실, 정상 퇴실 13:39 입실이 이 경우다. 쉬는 시간에
+      // 찍어도 인정 수업시간은 정확히 4시간으로 표시되지만 판정은 인정이다.)
+      // 수업 시작 전 일찍 온 것, 수업 종료 후 늦게 나간 것은 세지 않는다.
+      function attRecognized(inMin, outMin) {
+        var credited = attCredited(inMin, outMin);
+        if (credited > ATT_MIN + 0.01) return true;
+        if (Math.abs(credited - ATT_MIN) > 0.01) return false;
+        var exactOut = attEarliestOut(inMin);
+        if (exactOut !== null && exactOut < ATT_DAY_END && outMin > exactOut) return true;
+        var exactIn = attLatestIn(outMin);
+        if (exactIn !== null && exactIn > ATT_DAY_START && inMin < exactIn) return true;
+        return false;
+      }
+      // 이 입실 시간으로 인정되는 가장 이른 퇴실 시각 (정상 퇴실까지만).
+      function attEarliestRecognizedOut(inMin) {
+        for (var outMin = Math.max(inMin + 1, ATT_DAY_START); outMin <= ATT_DAY_END; outMin++) {
+          if (attRecognized(inMin, outMin)) return outMin;
+        }
+        return null;
+      }
+      // 이 퇴실 시간으로 인정되는 가장 늦은 입실 시각 (정상 입실부터만).
+      function attLatestRecognizedIn(outMin) {
+        for (var inMin = Math.min(outMin - 1, ATT_DAY_END); inMin >= ATT_DAY_START; inMin--) {
+          if (attRecognized(inMin, outMin)) return inMin;
+        }
+        return null;
+      }
+
+      function attBuildTimeline() {
+        var segments = [];
+        var cursor = ATT_DAY_START;
+        ATT_PERIODS.forEach(function (p, i) {
+          if (p[0] > cursor) {
+            segments.push({ start: cursor, end: p[0], label: "", lunch: cursor === ATT_LUNCH[0] });
+          }
+          segments.push({ start: p[0], end: p[1], label: String(i + 1), lunch: false });
+          cursor = p[1];
+        });
+        document.getElementById("att-bar").innerHTML = segments.map(function (s) {
+          var width = (s.end - s.start) / (ATT_DAY_END - ATT_DAY_START) * 100;
+          return '<span class="att-seg' + (s.lunch ? " lunch" : "") + '" data-start="' + s.start +
+            '" data-end="' + s.end + '" style="width:' + width + '%">' +
+            '<span class="fill"></span>' +
+            (s.label ? '<span class="seg-label">' + s.label + "</span>" : "") +
+            (s.lunch ? '<span class="seg-label">점심</span>' : "") +
+            "</span>";
+        }).join("");
+      }
+
+      function attUpdateTimeline(inMin, outMin) {
+        document.querySelectorAll("#att-bar .att-seg").forEach(function (seg) {
+          var start = Number(seg.dataset.start), end = Number(seg.dataset.end);
+          var overlap = (inMin === null || outMin === null)
+            ? 0 : Math.max(0, Math.min(outMin, end) - Math.max(inMin, start));
+          seg.querySelector(".fill").style.width = (overlap / (end - start) * 100) + "%";
+        });
+      }
+
+      function renderAttendance() {
+        var inMin = attParse(document.getElementById("att-in").value);
+        var outMin = attParse(document.getElementById("att-out").value);
+        var out = document.getElementById("att-output");
+        attUpdateTimeline(inMin, outMin);
+
+        if (inMin === null || outMin === null) {
+          out.innerHTML = '<div class="att-result boundary" aria-live="polite">' +
+            '<p class="att-status">시간을 입력해 주세요</p>' +
+            '<p class="att-reason">입실 시간과 퇴실 시간을 모두 넣으면 판정이 나옵니다.</p></div>';
+          return;
+        }
+        if (outMin <= inMin) {
+          out.innerHTML = '<div class="att-result boundary" aria-live="polite">' +
+            '<p class="att-status">입력 확인</p>' +
+            '<p class="att-reason">퇴실 시간(' + attClock(outMin) + ')이 입실 시간(' +
+            attClock(inMin) + ')보다 늦어야 합니다.</p></div>';
+          return;
+        }
+
+        var credited = attCredited(inMin, outMin);
+        var late = inMin > ATT_DAY_START;
+        var early = outMin < ATT_DAY_END;
+        var exact = Math.abs(credited - ATT_MIN) < 0.5;
+        var recognized = attRecognized(inMin, outMin);
+        var status, reason, cls = "";
+        if (!late && !early) {
+          status = "정상 출석";
+          reason = attClock(inMin) + " 입실, " + attClock(outMin) +
+            " 퇴실로 하루 8시간 모두 인정됩니다.";
+        } else if (recognized) {
+          status = (late && early) ? "지각 · 조퇴 인정" : late ? "지각 인정" : "조퇴 인정";
+          if (exact) cls = " boundary";
+          reason = exact
+            ? "인정 수업시간은 정확히 4시간이지만, 4시간을 채우는 기준 시각을 " +
+              "넘겨 찍은 지문 기록이 있어 4시간을 넘긴 것으로 인정됩니다."
+            : "인정 수업시간 " + attDuration(credited) + "로 기준 4시간을 " +
+              attDuration(credited - ATT_MIN) + " 넘겼습니다.";
+        } else {
+          status = "결석 처리";
+          cls = " absent";
+          reason = exact
+            ? "인정 수업시간이 정확히 4시간이라 인정되지 않습니다. " +
+              "4시간을 넘어야 지각·조퇴로 인정되고, 정확히 4시간이면 결석입니다."
+            : "인정 수업시간 " + attDuration(credited) + "로 기준 4시간에 " +
+              attDuration(ATT_MIN - credited) + " 부족합니다. " +
+              (late && early ? "지각과 조퇴가 겹쳐" : late ? "너무 늦게 와서" : "너무 일찍 나가서") +
+              " 4시간을 넘기지 못해 지각·조퇴로 인정되지 않습니다.";
+        }
+
+        var margin = credited - ATT_MIN;
+        var marginText = exact && (late || early) ? "정확히 4시간"
+          : (margin >= 0 ? "+" : "-") + attDuration(margin);
+        var earliestOut = attEarliestRecognizedOut(inMin);
+        var latestIn = attLatestRecognizedIn(outMin);
+        var guides = [];
+        if (earliestOut === null) {
+          guides.push("<strong>조퇴 기준:</strong> " + attClock(inMin) +
+            " 입실이면 오후 5:30까지 있어도 4시간을 넘지 못해 결석입니다.");
+        } else {
+          var g = "<strong>조퇴 기준:</strong> " + attClock(inMin) +
+            " 입실이면 퇴실 지문은 <strong>" + attClock(earliestOut) +
+            "부터</strong> 찍어야 조퇴가 인정됩니다.";
+          if (early && outMin < earliestOut) {
+            g += " 지금 나가면 약 " + attDuration(earliestOut - outMin) + " 더 있어야 합니다.";
+          }
+          guides.push(g);
+        }
+        if (latestIn === null) {
+          guides.push("<strong>지각 기준:</strong> " + attClock(outMin) +
+            " 퇴실이면 오전 9:00에 와도 4시간을 넘지 못해 결석입니다.");
+        } else {
+          guides.push("<strong>지각 기준:</strong> " + attClock(outMin) +
+            " 퇴실이면 입실 지문은 늦어도 <strong>" + attClock(latestIn) +
+            "까지</strong> 찍어야 지각이 인정됩니다.");
+        }
+        if (exact && (late || early)) {
+          guides.push(recognized
+            ? "아슬아슬한 경계입니다. 정확히 4시간을 채우는 시각에서 멈추면 결석이니, 지문은 그 시각을 1분이라도 넘겨 찍어야 합니다."
+            : "정확히 4시간이면 결석입니다. 기준 시각을 1분이라도 넘겨 찍어 4시간을 넘겨야 합니다.");
+        }
+        guides.push("점심을 뺀 체류시간은 " + attDuration(attStay(inMin, outMin)) +
+          "입니다. 인정 수업시간은 50분 수업 1교시를 1시간으로 환산한 값이라 체류시간과 조금 다릅니다.");
+
+        out.innerHTML =
+          '<div class="att-result' + cls + '" aria-live="polite">' +
+            '<p class="att-status">' + status + "</p>" +
+            '<p class="att-reason">' + reason + "</p>" +
+            '<div class="att-stats">' +
+              '<div><span class="a-num">' + attDuration(credited) + '</span><span class="a-label">인정 수업시간</span></div>' +
+              '<div><span class="a-num">' + attDuration(ATT_FULL - credited) + '</span><span class="a-label">빠진 시간</span></div>' +
+              '<div><span class="a-num">' + marginText + '</span><span class="a-label">기준 4시간 대비</span></div>' +
+            "</div>" +
+            '<ul class="att-guide">' + guides.map(function (g) { return "<li>" + g + "</li>"; }).join("") + "</ul>" +
+          "</div>";
+      }
+
+      attBuildTimeline();
+      document.getElementById("att-in").addEventListener("input", renderAttendance);
+      document.getElementById("att-out").addEventListener("input", renderAttendance);
+      function attSetNow(id) {
+        var now = new Date();
+        document.getElementById(id).value =
+          String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+        renderAttendance();
+      }
+      document.getElementById("att-in-now").addEventListener("click", function () { attSetNow("att-in"); });
+      document.getElementById("att-out-now").addEventListener("click", function () { attSetNow("att-out"); });
+      document.getElementById("att-reset").addEventListener("click", function () {
+        document.getElementById("att-in").value = "09:00";
+        document.getElementById("att-out").value = "17:30";
+        renderAttendance();
+      });
+      renderAttendance();
 
       // 초기 컨트롤 구성
       document.getElementById("presets").innerHTML = DAY_PRESETS.map(function (preset) {
