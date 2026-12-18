@@ -560,8 +560,12 @@
       // 주소는 내부 주소라 그대로 복사하면 다른 사람이 열 수 없기 때문이다.
       // 쿼리와 해시에 같은 값을 모두 넣어, 공유 경로에서 한쪽이 떨어져도 다른 쪽으로
       // 입력값이 복원되게 한다.
-      var SHARE_BASE =
-        "https://muse.ai/s/gwajeongpyeongga-gaegangil-0de7d86c-fu7sdzxi4xmcxj/jaWeZMYvDET4DWCc6HfUMT2kcDdYlCBoQVnzOdDgb40";
+      // GitHub Pages 등 외부 주소에서 열렸으면 그 주소 그대로를 복사해
+      // 받는 사람도 같은 외부 페이지로 오게 한다. Muse 안에서 열렸을 때만
+      // 공개 공유 주소를 쓴다.
+      var SHARE_BASE = /\.github\.io$/.test(location.hostname)
+        ? location.origin + location.pathname
+        : "https://muse.ai/s/gwajeongpyeongga-gaegangil-0de7d86c-fu7sdzxi4xmcxj/jaWeZMYvDET4DWCc6HfUMT2kcDdYlCBoQVnzOdDgb40";
       var loadedFromLink = false;
 
       function validDateValue(value) {
