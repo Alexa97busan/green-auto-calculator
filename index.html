@@ -1,0 +1,1286 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>과정평가 개강일 계산기</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f4f5f7;
+        --surface: #ffffff;
+        --surface-alt: #eef0f3;
+        --text: #17202b;
+        --dim: #5b6675;
+        --border: #dde1e7;
+        --accent: #067647;
+        --on-accent: #ffffff;
+        --holiday: #d92d20;
+        --holiday-bg: #fef3f2;
+        --holiday-border: #f5c6c0;
+        --sat: #175cd3;
+        --class-bg: #e7f4ec;
+        --today: #dc6803;
+        --radius: 12px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #101418;
+          --surface: #1a2027;
+          --surface-alt: #232b34;
+          --text: #eef1f5;
+          --dim: #9aa6b4;
+          --border: #2e3742;
+          --accent: #32b67c;
+          --on-accent: #06281a;
+          --holiday: #ff7a6e;
+          --holiday-bg: #3a1f1d;
+          --holiday-border: #6e3733;
+          --sat: #84c5ff;
+          --class-bg: #1c3529;
+          --today: #ffb020;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+        font-variant-numeric: tabular-nums;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button, summary, input { min-height: 2.25rem; font: inherit; color: inherit; }
+      button { cursor: pointer; }
+      main { max-width: 64rem; margin: 0 auto; padding: 1.25rem 1rem 2.5rem; }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 1rem;
+      }
+      h2 { font-size: 1rem; margin: 0; }
+      .dim { color: var(--dim); }
+      .small { font-size: 0.875rem; line-height: 1.5; }
+      .red { color: var(--holiday); }
+      input[type="date"], input[type="number"], input[type="text"] {
+        width: 100%;
+        border: 1px solid var(--border);
+        border-radius: 0.5rem;
+        background: var(--surface);
+        padding: 0.5rem 0.75rem;
+        font-size: 1rem;
+      }
+      label.field { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.875rem; min-width: 0; }
+      .direct-grid { display: grid; grid-template-columns: 1fr 7rem; gap: 0.5rem; align-items: end; margin-top: 0.75rem; }
+      .days-wrap { position: relative; display: block; }
+      .days-wrap input { padding-right: 2rem; }
+      .days-wrap .unit { position: absolute; right: 0.75rem; top: 50%; transform: translateY(-50%); color: var(--dim); pointer-events: none; }
+      .presets { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.5rem; }
+      .preset {
+        border: 0; border-radius: 999px; padding: 0.25rem 0.75rem;
+        background: var(--surface-alt); color: var(--dim); font-size: 0.875rem;
+      }
+      .preset[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+      .result { margin-top: 1rem; border-top: 1px solid var(--border); padding-top: 1rem; }
+      .result-date { font-size: 1.875rem; font-weight: 800; letter-spacing: -0.02em; color: var(--accent); margin: 0.25rem 0 0; }
+      .result-date.shifted { color: var(--holiday); }
+      .alert { color: var(--holiday); font-size: 0.875rem; margin-top: 0.75rem; }
+      .note-strong { color: var(--holiday); font-weight: 600; font-size: 0.875rem; margin-top: 0.25rem; }
+      .progress-box { margin-top: 1rem; background: var(--surface-alt); border-radius: var(--radius); padding: 1rem; }
+      .progress-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+      .progress-head h3 { margin: 0; font-size: 1rem; margin-right: auto; }
+      .asof-label { display: inline-flex; align-items: center; gap: 0.375rem; font-size: 0.875rem; color: var(--dim); }
+      .asof-label input[type="date"] { width: auto; padding: 0.375rem 0.5rem; font-size: 0.875rem; }
+      .progress-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin-top: 0.75rem; text-align: center; }
+      .progress-stats .p-num { display: block; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+      .progress-stats .remain .p-num { color: var(--accent); font-size: 1.875rem; }
+      .progress-stats .p-label { display: block; font-size: 0.8125rem; color: var(--dim); margin-top: 0.125rem; }
+      .progress-bar { margin-top: 0.75rem; height: 0.625rem; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); overflow: hidden; }
+      .progress-bar span { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+      @media (prefers-reduced-motion: no-preference) {
+        .progress-bar span { transition: width 0.2s ease; }
+      }
+      .share-box { margin-top: 1rem; border-top: 1px solid var(--border); padding-top: 1rem; }
+      .share-box h3 { margin: 0; font-size: 1rem; }
+      .share-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+      .share-row input[type="text"] {
+        flex: 1; min-width: min(100%, 14rem); font-size: 0.8125rem; color: var(--dim);
+        background: var(--surface-alt); text-overflow: ellipsis;
+      }
+      .share-btn {
+        border: 0; border-radius: 0.5rem; background: var(--accent); color: var(--on-accent);
+        padding: 0.5rem 1rem; font-weight: 700; white-space: nowrap;
+      }
+      .share-btn:disabled { opacity: 0.45; cursor: default; }
+      .share-sheet-btn {
+        border: 1px solid var(--border); border-radius: 0.5rem; background: var(--surface);
+        padding: 0.5rem 1rem; font-weight: 600; white-space: nowrap;
+      }
+      .share-msg { margin: 0.5rem 0 0; font-size: 0.875rem; color: var(--accent); font-weight: 600; }
+      .intro { margin: 1.25rem 0 0; }
+      .scenario-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+      .ghost-btn {
+        border: 1px solid var(--border); border-radius: 999px; background: var(--surface);
+        padding: 0.25rem 0.75rem; font-size: 0.875rem; color: var(--dim);
+      }
+      .temp-form { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem; margin-top: 0.75rem; }
+      .temp-form .grow { flex: 1; min-width: 8.5rem; }
+      .add-btn {
+        border: 0; border-radius: 0.5rem; background: var(--holiday); color: #fff;
+        padding: 0.5rem 1rem; font-weight: 600;
+      }
+      .preset-example {
+        margin-top: 0.75rem; border: 1px dashed var(--holiday-border); border-radius: 999px;
+        background: var(--holiday-bg); color: var(--holiday);
+        padding: 0.375rem 0.75rem; font-size: 0.875rem; text-align: left;
+      }
+      ul.temp-list { list-style: none; margin: 0.75rem 0 0; padding: 0; }
+      ul.temp-list li { display: flex; align-items: center; gap: 0.75rem; padding: 0.625rem 0; border-top: 1px solid var(--border); }
+      ul.temp-list li:first-child { border-top: 0; }
+      .switch {
+        position: relative; width: 3rem; height: 1.75rem; min-height: 2.25rem; flex-shrink: 0;
+        border: 0; border-radius: 999px; background: var(--border); padding: 0;
+      }
+      .switch::after {
+        content: ""; position: absolute; top: 50%; left: 0.25rem; width: 1.25rem; height: 1.25rem;
+        border-radius: 50%; background: #fff; transform: translateY(-50%); transition: left 0.15s;
+      }
+      .switch[aria-checked="true"] { background: var(--holiday); }
+      .switch[aria-checked="true"]::after { left: 1.5rem; }
+      .temp-info { flex: 1; min-width: 0; }
+      .temp-info.off { opacity: 0.5; }
+      .temp-info p { margin: 0; overflow-wrap: anywhere; }
+      .temp-info .sub { font-size: 0.75rem; color: var(--dim); }
+      .delete-btn { border: 0; background: none; color: var(--dim); font-size: 0.875rem; padding: 0.25rem 0.5rem; flex-shrink: 0; }
+      .buffer-row {
+        margin-top: 1rem; border-top: 1px solid var(--border); padding-top: 1rem;
+        display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem;
+      }
+      .buffer-row .grow { flex: 1; min-width: 13rem; }
+      .segmented { display: flex; overflow: hidden; border: 1px solid var(--border); border-radius: 0.5rem; background: var(--surface); }
+      .segmented button { border: 0; background: var(--surface); color: var(--dim); padding: 0.5rem 0.875rem; }
+      .segmented button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+      .segmented.year button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+      .toolbar { margin-top: 1.5rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+      .toolbar .status { font-size: 0.875rem; color: var(--dim); margin: 0; }
+      .csv-btn {
+        margin-left: auto; border: 1px solid var(--border); border-radius: 0.5rem;
+        background: var(--surface); padding: 0.5rem 0.75rem; font-size: 0.875rem; font-weight: 600;
+      }
+      .table-wrap { margin-top: 0.75rem; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); display: none; }
+      table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+      th, td { text-align: left; padding: 0.625rem 0.75rem; vertical-align: top; }
+      thead tr { background: var(--surface-alt); }
+      tbody tr { border-top: 1px solid var(--border); }
+      th .sub { display: block; font-size: 0.75rem; font-weight: 400; color: var(--dim); }
+      td.shifted { background: var(--holiday-bg); }
+      .cell-date { font-weight: 600; }
+      .cell-date.shifted { font-weight: 700; color: var(--holiday); }
+      .cell-sub { display: block; font-size: 0.75rem; color: var(--dim); margin-top: 0.125rem; }
+      .mobile-cards { margin-top: 0.75rem; display: grid; gap: 0.75rem; }
+      .mobile-cards h3 { margin: 0; font-size: 1rem; }
+      .mobile-cards ul { list-style: none; margin: 0.5rem 0 0; padding: 0; }
+      .mobile-cards li {
+        display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+        padding: 0.625rem 0; border-top: 1px solid var(--border);
+      }
+      .mobile-cards li:first-child { border-top: 0; }
+      .mobile-cards li.shifted { background: var(--holiday-bg); border-radius: 0.5rem; margin: 0 -0.5rem; padding-left: 0.5rem; padding-right: 0.5rem; }
+      .mobile-cards .hours { font-size: 0.875rem; color: var(--dim); }
+      .mobile-cards .cell { text-align: right; }
+      details.cal-card { margin-top: 1rem; }
+      .cal-legend { display: flex; flex-wrap: wrap; gap: 0.375rem 0.875rem; margin-top: 0.75rem; font-size: 0.8125rem; color: var(--dim); }
+      .legend-item { display: inline-flex; align-items: center; gap: 0.3125rem; }
+      .sw { width: 0.875rem; height: 0.875rem; border-radius: 0.25rem; border: 1px solid var(--border); flex-shrink: 0; }
+      .sw.class { background: var(--class-bg); }
+      .sw.holiday { background: var(--holiday-bg); border-color: var(--holiday-border); }
+      .sw.temp { background: var(--holiday); border-color: var(--holiday); }
+      .sw.weekend { background: var(--surface-alt); }
+      .sw.start { background: var(--accent); border-color: var(--accent); }
+      .sw.end { background: var(--surface); border: 2px solid var(--text); }
+      .today-dot { width: 0.4375rem; height: 0.4375rem; border-radius: 50%; background: var(--today); flex-shrink: 0; }
+      .cal-grid {
+        display: grid; gap: 1.25rem 1rem; margin-top: 1rem;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+      }
+      .cal-month h3 { margin: 0; font-size: 0.9375rem; display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+      .cal-month h3 .mcount { font-size: 0.75rem; font-weight: 400; color: var(--dim); white-space: nowrap; }
+      .cal-weekdays, .cal-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+      .cal-weekdays { margin-top: 0.5rem; text-align: center; font-size: 0.75rem; color: var(--dim); }
+      .cal-weekdays .sun { color: var(--holiday); }
+      .cal-weekdays .sat { color: var(--sat); }
+      .cal-days { margin-top: 2px; }
+      .cal-blank { min-height: 2.75rem; }
+      .cal-day {
+        position: relative; border: 1px solid transparent; border-radius: 0.5rem;
+        background: transparent; padding: 0.25rem 0 0.1875rem; min-height: 2.75rem;
+        display: flex; flex-direction: column; align-items: center; gap: 1px;
+      }
+      .cal-day .dnum { font-size: 0.875rem; line-height: 1.15; }
+      .cal-day .cal-sub {
+        font-size: 0.5rem; letter-spacing: -0.02em; line-height: 1.1; color: var(--dim); max-width: 100%;
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      }
+      .cal-day.class { background: var(--class-bg); }
+      .cal-day.class .cal-sub { color: var(--accent); }
+      .cal-day.weekend { background: var(--surface-alt); }
+      .cal-day.weekend .dnum { color: var(--dim); }
+      .cal-day.sat .dnum { color: var(--sat); }
+      .cal-day.sun .dnum { color: var(--holiday); }
+      .cal-day.holiday { background: var(--holiday-bg); }
+      .cal-day.holiday .dnum { color: var(--holiday); font-weight: 700; }
+      .cal-day.holiday .cal-sub { color: var(--holiday); }
+      .cal-day.temp { background: var(--holiday); color: var(--holiday-bg); }
+      .cal-day.temp .cal-sub { color: inherit; }
+      .cal-day.start { background: var(--accent); color: var(--on-accent); font-weight: 800; }
+      .cal-day.start .cal-sub { color: inherit; }
+      .cal-day.end { box-shadow: inset 0 0 0 2px var(--text); font-weight: 800; }
+      .cal-day.base-start { border: 1px dashed var(--holiday); }
+      .cal-day.outside { opacity: 0.35; }
+      .cal-day.today::after {
+        content: ""; position: absolute; top: 3px; right: 3px;
+        width: 5px; height: 5px; border-radius: 50%; background: var(--today);
+      }
+      .cal-day.selected { outline: 2px solid var(--dim); outline-offset: -2px; }
+      .cal-day:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+      .cal-detail { margin: 1rem 0 0; background: var(--surface-alt); border-radius: 0.5rem; padding: 0.5rem 0.75rem; }
+      details.card { margin-top: 1.5rem; }
+      details summary { cursor: pointer; font-weight: 700; display: flex; align-items: center; }
+      .holiday-year { margin-top: 1rem; }
+      .holiday-year h3 { font-size: 0.875rem; margin: 0; }
+      .chips { list-style: none; display: flex; flex-wrap: wrap; gap: 0.375rem; margin: 0.375rem 0 0; padding: 0; }
+      .chips li { background: var(--surface-alt); border-radius: 999px; padding: 0.25rem 0.625rem; font-size: 0.75rem; }
+      .chips .d { font-weight: 600; color: var(--holiday); }
+      a { color: inherit; }
+      @media (min-width: 48rem) {
+        .table-wrap { display: block; }
+        .mobile-cards { display: none; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .switch::after { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <!-- 직접 계산 -->
+      <section class="card" aria-label="수료일과 수업일수로 개강일 직접 계산">
+        <h2>수료일 · 수업일수만 넣으면 개강일 계산</h2>
+        <p class="small dim" style="margin:0.25rem 0 0">
+          주말과 공휴일·대체공휴일·선거일은 쉬는 날로 빼고, 개강일과 수료일
+          당일을 모두 포함해 근무일만 거꾸로 셉니다.
+        </p>
+        <div class="direct-grid">
+          <label class="field">
+            <span style="font-weight:600">수료일 날짜</span>
+            <input type="date" id="completion" aria-label="수료일 날짜" value="2027-02-16" />
+          </label>
+          <label class="field">
+            <span style="font-weight:600">수업일수</span>
+            <span class="days-wrap">
+              <input type="number" id="days" aria-label="수업일수" min="1" max="730" step="1" inputmode="numeric" value="150" />
+              <span class="unit">일</span>
+            </span>
+          </label>
+        </div>
+        <div class="presets" role="group" aria-label="자주 쓰는 수업일수" id="presets"></div>
+        <div id="direct-output"></div>
+        <div class="progress-box">
+          <div class="progress-head">
+            <h3>남은 수업일수</h3>
+            <label class="asof-label">
+              기준일
+              <input type="date" id="asof" aria-label="남은 수업일수 기준일" />
+            </label>
+            <button type="button" class="ghost-btn" id="asof-today">오늘로</button>
+          </div>
+          <div id="progress-output"></div>
+        </div>
+        <div class="share-box">
+          <h3>입력값 포함 링크 공유</h3>
+          <p class="small dim" style="margin:0.25rem 0 0">
+            수료일·수업일수·기준일과 아래 임시공휴일·예비일수까지 링크에 담깁니다.
+            이 링크를 받은 사람이 열면 같은 입력값으로 같은 결과가 보여요.
+          </p>
+          <div class="share-row">
+            <input type="text" id="share-link" readonly aria-label="입력값이 담긴 공유 링크" />
+            <button type="button" class="share-btn" id="share-copy">링크 복사</button>
+            <button type="button" class="share-sheet-btn" id="share-sheet" hidden>공유하기</button>
+          </div>
+          <p class="share-msg" id="share-msg" role="status" aria-live="polite" hidden></p>
+        </div>
+      </section>
+
+      <!-- 달력 보기 -->
+      <details class="card cal-card" open>
+        <summary>
+          달력으로 보기
+          <span class="small dim" style="font-weight:400;margin-left:0.5rem">개강일부터 수료일까지</span>
+        </summary>
+        <p class="small dim" style="margin:0.5rem 0 0">
+          위 직접 계산의 수료일·수업일수 기준입니다. 아래 임시공휴일 시나리오를
+          켜면 달력에도 붉게 표시되고 개강일이 앞당겨집니다. 날짜를 누르면 그날이
+          수업 몇 일차인지, 무슨 공휴일인지 보여줍니다.
+        </p>
+        <div class="cal-legend" aria-hidden="true">
+          <span class="legend-item"><span class="sw class"></span>수업일</span>
+          <span class="legend-item"><span class="sw holiday"></span>공휴일</span>
+          <span class="legend-item"><span class="sw temp"></span>임시공휴일</span>
+          <span class="legend-item"><span class="sw weekend"></span>주말</span>
+          <span class="legend-item"><span class="sw start"></span>개강일</span>
+          <span class="legend-item"><span class="sw end"></span>수료일</span>
+          <span class="legend-item"><span class="today-dot"></span>오늘</span>
+        </div>
+        <div id="calendar-output"></div>
+        <p class="cal-detail small" id="cal-detail" role="status" hidden></p>
+      </details>
+
+      <p class="small dim intro">
+        아래 표는 정해진 수료일 8개 × 과정시간 6종의 개강일입니다. 임시공휴일이
+        생길 것 같으면 날짜를 넣어 보세요 — 직접 계산과 표 모두 개강일이 얼마나
+        앞당겨지는지 바로 계산됩니다.
+      </p>
+
+      <!-- 임시공휴일 시나리오 -->
+      <section class="card" style="margin-top:1rem" aria-label="임시공휴일 시나리오">
+        <div class="scenario-head">
+          <h2><span class="red">임시공휴일</span> 시나리오</h2>
+          <button type="button" class="ghost-btn" id="clear-scenario" hidden>시나리오 끄기</button>
+        </div>
+        <form class="temp-form" id="temp-form">
+          <label class="field">
+            <span class="dim">날짜</span>
+            <input type="date" id="temp-date" aria-label="임시공휴일 날짜" />
+          </label>
+          <label class="field grow">
+            <span class="dim">이름</span>
+            <input type="text" id="temp-label" aria-label="임시공휴일 이름" value="임시공휴일" placeholder="예: 임시공휴일" maxlength="40" />
+          </label>
+          <button type="submit" class="add-btn">추가해서 계산</button>
+        </form>
+        <p class="alert" id="form-error" role="alert" hidden></p>
+        <button type="button" class="preset-example" id="oct6-preset">
+          예시로 넣어보기: 2028.10.06 (금), 추석 연휴 뒤 임시공휴일이 하루 더 지정된다면?
+        </button>
+        <div id="temp-list-area"></div>
+        <div class="buffer-row">
+          <div class="grow">
+            <p class="small" style="margin:0;font-weight:600">예비일수</p>
+            <p class="small dim" style="margin:0">
+              날짜를 모르는 임시공휴일이 생길 것에 대비해, 개강일을 미리 앞당겨 잡습니다.
+            </p>
+          </div>
+          <div class="segmented" role="group" aria-label="예비일수 선택" id="buffer-group"></div>
+        </div>
+        <p class="small dim" id="notice" role="status" style="margin:0.75rem 0 0" hidden></p>
+        <p class="small dim" style="margin:0.75rem 0 0">
+          넣은 임시공휴일과 예비일수는 저장되지 않아요. 다만 위 입력값 포함 링크로
+          보내면 받은 사람 화면에는 그대로 적용됩니다.
+        </p>
+      </section>
+
+      <!-- 결과 요약 + 연도 탭 -->
+      <div class="toolbar">
+        <div class="segmented year" role="group" aria-label="수료 연도 선택" id="year-group"></div>
+        <p class="status" id="status" role="status"></p>
+        <button type="button" class="csv-btn" id="csv-btn">CSV 다운로드</button>
+      </div>
+      <p class="small dim" id="year-note" style="margin:0.5rem 0 0" hidden>
+        2028년 공휴일은 월력요항 발표 전이라 현행 규정으로 계산한 예정값입니다.
+        추석(10/3)이 개천절과 겹쳐 대체공휴일은 10/5 하루로 계산했습니다.
+      </p>
+
+      <div class="table-wrap" id="table-wrap"></div>
+      <div class="mobile-cards" id="mobile-cards"></div>
+
+      <!-- 적용 공휴일 목록 -->
+      <details class="card">
+        <summary>계산에 적용한 공휴일 목록 (2026~2028)</summary>
+        <p class="small dim" style="margin:0.5rem 0 0">
+          「관공서의 공휴일에 관한 규정」 기준입니다. 노동절(5월 1일)과
+          제헌절(7월 17일)은 2026년부터 공휴일입니다. 2027년은 우주항공청
+          월력요항(2026.6.29 공고) 확정값, 2028년은 현행 규정으로 계산한
+          예정값입니다. 학교 자체 휴무일(방학 등)은 포함하지 않았습니다.
+        </p>
+        <div id="holiday-list"></div>
+        <p class="small dim" style="margin:1rem 0 0">
+          근거:
+          <a href="https://www.law.go.kr/%EB%B2%95%EB%A0%B9/%EA%B4%80%EA%B3%B5%EC%84%9C%EC%9D%98%EA%B3%B5%ED%9C%B4%EC%9D%90%EC%97%90%EA%B4%80%ED%95%9C%EA%B7%9C%EC%A0%95" target="_blank" rel="noreferrer">
+            관공서의 공휴일에 관한 규정 (국가법령정보센터)
+          </a>
+        </p>
+      </details>
+    </main>
+
+    <script>
+      // 한국 공휴일 데이터와 개강일 계산 엔진.
+      // 기준: 「관공서의 공휴일에 관한 규정」(대통령령 제36290호, 2026.4.30 개정).
+      // 2026·2027년은 우주항공청 월력요항 기준 확정값, 2028년은 현행 규정 계산 예정값.
+      // 노동절(5/1)과 제헌절(7/17)은 2026년부터 공휴일.
+      var HOLIDAYS = [
+        // 2026년
+        ["2026-01-01","신정"],["2026-02-16","설날 연휴"],["2026-02-17","설날"],["2026-02-18","설날 연휴"],
+        ["2026-03-01","삼일절"],["2026-03-02","대체공휴일(삼일절)"],["2026-05-01","노동절"],["2026-05-05","어린이날"],
+        ["2026-05-24","부처님오신날"],["2026-05-25","대체공휴일(부처님오신날)"],["2026-06-03","전국동시지방선거일"],
+        ["2026-06-06","현충일"],["2026-07-17","제헌절"],["2026-08-15","광복절"],["2026-08-17","대체공휴일(광복절)"],
+        ["2026-09-24","추석 연휴"],["2026-09-25","추석"],["2026-09-26","추석 연휴"],["2026-10-03","개천절"],
+        ["2026-10-05","대체공휴일(개천절)"],["2026-10-09","한글날"],["2026-12-25","기독탄신일"],
+        // 2027년 (우주항공청 2027년 월력요항, 2026.6.29 공고)
+        ["2027-01-01","신정"],["2027-02-06","설날 연휴"],["2027-02-07","설날"],["2027-02-08","설날 연휴"],
+        ["2027-02-09","대체공휴일(설날)"],["2027-03-01","삼일절"],["2027-05-01","노동절"],["2027-05-03","대체공휴일(노동절)"],
+        ["2027-05-05","어린이날"],["2027-05-13","부처님오신날"],["2027-06-06","현충일"],["2027-07-17","제헌절"],
+        ["2027-07-19","대체공휴일(제헌절)"],["2027-08-15","광복절"],["2027-08-16","대체공휴일(광복절)"],
+        ["2027-09-14","추석 연휴"],["2027-09-15","추석"],["2027-09-16","추석 연휴"],["2027-10-03","개천절"],
+        ["2027-10-04","대체공휴일(개천절)"],["2027-10-09","한글날"],["2027-10-11","대체공휴일(한글날)"],
+        ["2027-12-25","기독탄신일"],["2027-12-27","대체공휴일(기독탄신일)"],
+        // 2028년 (현행 규정 계산 예정값 — 월력요항 발표 전)
+        ["2028-01-01","신정"],["2028-01-26","설날 연휴"],["2028-01-27","설날"],["2028-01-28","설날 연휴"],
+        ["2028-03-01","삼일절"],["2028-04-12","국회의원 선거일"],["2028-05-01","노동절"],["2028-05-02","부처님오신날"],
+        ["2028-05-05","어린이날"],["2028-06-06","현충일"],["2028-07-17","제헌절"],["2028-08-15","광복절"],
+        ["2028-10-02","추석 연휴"],["2028-10-03","추석·개천절"],["2028-10-04","추석 연휴"],
+        ["2028-10-05","대체공휴일(추석·개천절)"],["2028-10-09","한글날"],["2028-12-25","기독탄신일"]
+      ];
+      var BASE_SET = {};
+      var HOLIDAY_NAME = {};
+      HOLIDAYS.forEach(function (h) { BASE_SET[h[0]] = true; HOLIDAY_NAME[h[0]] = h[1]; });
+
+      var COMPLETION_DATES = {
+        2027: ["2027-02-16", "2027-06-10", "2027-08-24", "2027-11-15"],
+        2028: ["2028-02-16", "2028-06-09", "2028-08-24", "2028-11-15"]
+      };
+      var COURSE_HOURS = [960, 1040, 1120, 1200, 1220, 1280];
+      var DAY_PRESETS = [120, 130, 140, 150, 153, 160];
+      // 153일 과정은 마지막 날 4시간이라 1,220시간이다 (153×8=1,224가 아님).
+      var HOURS_BY_DAYS = { 120: 960, 130: 1040, 140: 1120, 150: 1200, 153: 1220, 160: 1280 };
+      var MAX_DAYS = 730;
+      var WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+
+      function courseDays(hours) { return Math.ceil(hours / 8); }
+      function parseDate(value) { return new Date(value + "T00:00:00"); }
+      function toKey(d) {
+        var m = String(d.getMonth() + 1).padStart(2, "0");
+        var day = String(d.getDate()).padStart(2, "0");
+        return d.getFullYear() + "-" + m + "-" + day;
+      }
+      function weekdayOf(value) { return WEEKDAYS[parseDate(value).getDay()]; }
+      function isWeekend(value) { var d = parseDate(value).getDay(); return d === 0 || d === 6; }
+      function isWorkday(value, holidays) { return !isWeekend(value) && !holidays[value]; }
+      function formatDate(value) { return value.replace(/-/g, ".") + " (" + weekdayOf(value) + ")"; }
+      function formatDateShort(value) {
+        var d = parseDate(value);
+        return (d.getMonth() + 1) + "월 " + d.getDate() + "일 (" + weekdayOf(value) + ")";
+      }
+      // 수료일을 마지막 수업일로 포함해 근무일만 거꾸로 세어 개강일을 구한다.
+      function startDate(completion, days, holidays, extraDays) {
+        var target = days + (extraDays || 0);
+        var cursor = parseDate(completion);
+        var counted = 0;
+        for (;;) {
+          if (isWorkday(toKey(cursor), holidays)) {
+            counted += 1;
+            if (counted === target) return toKey(cursor);
+          }
+          cursor.setDate(cursor.getDate() - 1);
+        }
+      }
+      function workdayShift(adjusted, base) {
+        if (adjusted >= base) return 0;
+        var cursor = parseDate(adjusted);
+        var shift = 0;
+        while (toKey(cursor) < base) {
+          if (isWorkday(toKey(cursor), BASE_SET)) shift += 1;
+          cursor.setDate(cursor.getDate() + 1);
+        }
+        return shift;
+      }
+      function esc(s) {
+        return String(s).replace(/[&<>"']/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+      }
+
+      // 상태 (저장하지 않음 — 페이지를 열 때마다 새로 시작)
+      var state = { year: 2027, tempHolidays: [], bufferDays: 0, nextId: 1, calSelected: null };
+
+      function scenarioSet() {
+        var set = {};
+        Object.keys(BASE_SET).forEach(function (k) { set[k] = true; });
+        state.tempHolidays.forEach(function (t) { if (t.enabled) set[t.date] = true; });
+        return set;
+      }
+      function enabledTemps() { return state.tempHolidays.filter(function (t) { return t.enabled; }); }
+      function scenarioActive() { return enabledTemps().length > 0 || state.bufferDays > 0; }
+
+      function computeCells() {
+        var scenario = scenarioSet();
+        var cells = [];
+        [2027, 2028].forEach(function (y) {
+          COMPLETION_DATES[y].forEach(function (completion) {
+            COURSE_HOURS.forEach(function (hours) {
+              var days = courseDays(hours);
+              var base = startDate(completion, days, BASE_SET);
+              var adjusted = startDate(completion, days, scenario, state.bufferDays);
+              cells.push({
+                completion: completion, hours: hours, days: days,
+                base: base, adjusted: adjusted, shift: workdayShift(adjusted, base)
+              });
+            });
+          });
+        });
+        return cells;
+      }
+
+      function cellHtml(cell) {
+        if (cell.shift === 0) {
+          return '<span class="cell-date">' + formatDate(cell.adjusted) + "</span>";
+        }
+        return '<span class="cell-date shifted">' + formatDate(cell.adjusted) + "</span>" +
+          '<span class="cell-sub"><s>' + formatDate(cell.base) + "</s> · " + cell.shift + "일 앞당김</span>";
+      }
+
+      function directInput() {
+        var completion = document.getElementById("completion").value;
+        var daysText = document.getElementById("days").value;
+        var days = Number(daysText);
+        return {
+          completion: completion,
+          days: days,
+          dateValid: /^\d{4}-\d{2}-\d{2}$/.test(completion) && toKey(parseDate(completion)) === completion,
+          daysValid: daysText.trim() !== "" && Number.isInteger(days) && days >= 1 && days <= MAX_DAYS
+        };
+      }
+
+      // 입력값 포함 링크 공유.
+      // c=수료일 d=수업일수 a=기준일 b=예비일수 y=표 연도 t=임시공휴일(날짜.적용여부.이름)
+      // 링크는 이 계산기의 공개 공유 주소에 입력값을 붙인 것이다. 앱 안에서 열리는
+      // 주소는 내부 주소라 그대로 복사하면 다른 사람이 열 수 없기 때문이다.
+      // 쿼리와 해시에 같은 값을 모두 넣어, 공유 경로에서 한쪽이 떨어져도 다른 쪽으로
+      // 입력값이 복원되게 한다.
+      var SHARE_BASE =
+        "https://muse.ai/s/gwajeongpyeongga-gaegangil-0de7d86c-fu7sdzxi4xmcxj/jaWeZMYvDET4DWCc6HfUMT2kcDdYlCBoQVnzOdDgb40";
+      var loadedFromLink = false;
+
+      function validDateValue(value) {
+        return /^\d{4}-\d{2}-\d{2}$/.test(value || "") && toKey(parseDate(value)) === value;
+      }
+
+      function buildShareParams() {
+        var input = directInput();
+        if (!input.dateValid || !input.daysValid) return null;
+        var params = new URLSearchParams();
+        params.set("c", input.completion);
+        params.set("d", String(input.days));
+        var asOf = document.getElementById("asof").value;
+        if (validDateValue(asOf)) params.set("a", asOf);
+        if (state.bufferDays > 0) params.set("b", String(state.bufferDays));
+        if (state.year !== 2027) params.set("y", String(state.year));
+        state.tempHolidays
+          .slice()
+          .sort(function (x, y) { return x.date < y.date ? -1 : 1; })
+          .forEach(function (t) {
+            params.append("t", t.date + "." + (t.enabled ? "1" : "0") + "." +
+              t.label.replace(/[|;]/g, " "));
+          });
+        return params;
+      }
+
+      function shareLink() {
+        var params = buildShareParams();
+        if (!params) return "";
+        var query = params.toString();
+        return SHARE_BASE + "?" + query + "#" + query;
+      }
+
+      function shareSummary() {
+        var input = directInput();
+        if (!input.dateValid || !input.daysValid) return "과정평가 개강일 계산기";
+        var adjusted = startDate(input.completion, input.days, scenarioSet(), state.bufferDays);
+        return formatDate(input.completion) + " 수료 · 수업 " + input.days +
+          "일 → 개강일 " + formatDate(adjusted);
+      }
+
+      function setShareMsg(text) {
+        var el = document.getElementById("share-msg");
+        el.textContent = text;
+        el.hidden = !text;
+      }
+
+      function renderShare() {
+        var params = buildShareParams();
+        var query = params ? params.toString() : "";
+        var link = params ? SHARE_BASE + "?" + query + "#" + query : "";
+        var inputEl = document.getElementById("share-link");
+        if (document.activeElement !== inputEl) inputEl.value = link;
+        document.getElementById("share-copy").disabled = !link;
+        document.getElementById("share-sheet").disabled = !link;
+        if (params) {
+          // 현재 주소에도 입력값을 반영해 새로고침해도 같은 상태가 유지되게 한다.
+          try { history.replaceState(null, "", "?" + query + "#" + query); } catch (e) { /* 주소 반영 실패는 무시 */ }
+        }
+      }
+
+      // 링크에 담긴 입력값을 읽어 화면에 적용한다. 쿼리와 해시 양쪽을 모두 본다.
+      function applySharedParams() {
+        var merged = new URLSearchParams();
+        [location.search, location.hash].forEach(function (part) {
+          var raw = (part || "").replace(/^[?#]/, "");
+          if (!raw) return;
+          new URLSearchParams(raw).forEach(function (value, key) { merged.append(key, value); });
+        });
+        function first(key) {
+          var value = merged.get(key);
+          return value === null ? "" : value;
+        }
+        var recognized = false;
+        var completion = first("c");
+        if (validDateValue(completion)) {
+          document.getElementById("completion").value = completion;
+          recognized = true;
+        }
+        var daysText = first("d");
+        var days = Number(daysText);
+        if (daysText && Number.isInteger(days) && days >= 1 && days <= MAX_DAYS) {
+          document.getElementById("days").value = String(days);
+          recognized = true;
+        }
+        var asOf = first("a");
+        if (validDateValue(asOf)) {
+          document.getElementById("asof").value = asOf;
+          recognized = true;
+        }
+        var bufferText = first("b");
+        var buffer = Number(bufferText);
+        if (bufferText && Number.isInteger(buffer) && buffer >= 0 && buffer <= 5) {
+          state.bufferDays = buffer;
+          recognized = true;
+        }
+        var year = Number(first("y"));
+        if (year === 2027 || year === 2028) {
+          state.year = year;
+          recognized = true;
+        }
+        var seen = {};
+        merged.getAll("t").forEach(function (entry) {
+          var parts = entry.split(".");
+          if (parts.length < 2) return;
+          var date = parts[0];
+          if (!validDateValue(date) || seen[date]) return;
+          seen[date] = true;
+          var label = parts.slice(2).join(".").trim().slice(0, 40) || "임시공휴일";
+          state.tempHolidays.push({
+            id: state.nextId++, date: date, label: label, enabled: parts[1] !== "0"
+          });
+          recognized = true;
+        });
+        if (state.tempHolidays.length > 30) state.tempHolidays = state.tempHolidays.slice(0, 30);
+        loadedFromLink = recognized;
+        if (recognized) {
+          setShareMsg("링크에 담긴 입력값으로 열렸어요. 값을 바꾸면 링크도 함께 바뀝니다.");
+        }
+      }
+
+      var shareCopyTimer = null;
+      function copyShareLink() {
+        var link = shareLink();
+        if (!link) return;
+        function done(ok) {
+          var btn = document.getElementById("share-copy");
+          if (ok) {
+            btn.textContent = "복사됐어요";
+            setShareMsg("링크를 복사했어요. 카카오톡 등에 붙여넣어 보내면 같은 입력값으로 열려요.");
+          } else {
+            setShareMsg("자동 복사가 안 됐어요. 위 링크 칸을 눌러 전체 선택한 뒤 직접 복사해 주세요.");
+            var inputEl = document.getElementById("share-link");
+            inputEl.focus();
+            inputEl.select();
+          }
+          clearTimeout(shareCopyTimer);
+          shareCopyTimer = setTimeout(function () { btn.textContent = "링크 복사"; }, 2500);
+        }
+        function fallback() {
+          var inputEl = document.getElementById("share-link");
+          inputEl.value = link;
+          inputEl.focus();
+          inputEl.select();
+          var ok = false;
+          try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+          done(ok);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(link).then(function () { done(true); }, fallback);
+        } else {
+          fallback();
+        }
+      }
+
+      function renderDirect(cellsScenario) {
+        var input = directInput();
+        var completion = input.completion;
+        var days = input.days;
+        var dateValid = input.dateValid;
+        var daysValid = input.daysValid;
+
+        // 빠른 선택 버튼 상태
+        document.querySelectorAll("#presets .preset").forEach(function (btn) {
+          btn.setAttribute("aria-pressed", daysValid && days === Number(btn.dataset.days) ? "true" : "false");
+        });
+
+        var out = document.getElementById("direct-output");
+        if (!dateValid) {
+          out.innerHTML = '<p class="alert" role="alert">수료일 날짜를 골라 주세요.</p>';
+          return;
+        }
+        if (!daysValid) {
+          out.innerHTML = '<p class="alert" role="alert">수업일수는 1일부터 ' + MAX_DAYS + '일 사이 숫자로 입력해 주세요.</p>';
+          return;
+        }
+
+        var base = startDate(completion, days, BASE_SET);
+        var adjusted = startDate(completion, days, cellsScenario, state.bufferDays);
+        var shift = workdayShift(adjusted, base);
+
+        var lastCursor = parseDate(completion);
+        while (!isWorkday(toKey(lastCursor), BASE_SET)) lastCursor.setDate(lastCursor.getDate() - 1);
+        var lastClassDay = toKey(lastCursor);
+
+        var calendarDays = 0, weekendDays = 0, holidayDays = 0;
+        var cursor = parseDate(base);
+        while (toKey(cursor) <= completion) {
+          var key = toKey(cursor);
+          calendarDays += 1;
+          if (isWeekend(key)) weekendDays += 1;
+          else if (BASE_SET[key]) holidayDays += 1;
+          cursor.setDate(cursor.getDate() + 1);
+        }
+
+        var outOfRange = base < "2026-01-01" || completion > "2028-12-31";
+        var touches2028 = completion >= "2028-01-01" && completion <= "2028-12-31";
+        var completionNote = isWeekend(completion) ? "주말입니다" : (HOLIDAY_NAME[completion] || null);
+
+        var html = '<div class="result" aria-live="polite">';
+        html += '<p class="small dim" style="margin:0">' + formatDate(completion) + " 수료 · 수업 " + days + "일";
+        if (HOURS_BY_DAYS[days]) html += " (" + HOURS_BY_DAYS[days].toLocaleString() + "시간 과정)";
+        if (scenarioActive() && shift > 0) html += " · 임시공휴일 시나리오 적용";
+        html += "</p>";
+        html += '<p class="small" style="margin:0.25rem 0 0;font-weight:600">시작일(개강일)</p>';
+        html += '<p class="result-date' + (shift > 0 ? " shifted" : "") + '">' + formatDate(adjusted) + "</p>";
+        if (shift > 0) {
+          html += '<p class="small dim" style="margin:0.25rem 0 0">기본 개강일 <s>' + formatDate(base) + "</s>에서 " + shift + "일 앞당김</p>";
+        }
+        html += '<p class="small dim" style="margin:0.5rem 0 0">' + formatDate(base) + "부터 " + formatDate(completion) +
+          "까지 달력으로 " + calendarDays + "일 중 주말 " + weekendDays + "일, 공휴일 " + holidayDays +
+          "일을 빼면 수업일 " + days + "일이 됩니다.</p>";
+        if (completionNote) {
+          html += '<p class="note-strong">수료일이 ' + esc(completionNote) + "이라 실제 마지막 수업일은 " +
+            formatDate(lastClassDay) + "입니다. 수료일을 근무일로 바꿔 확인해 보세요.</p>";
+        }
+        if (outOfRange) {
+          html += '<p class="small dim" style="margin:0.25rem 0 0">공휴일 데이터는 2026~2028년만 들어 있어, 그 범위 밖 날짜는 주말만 제외하고 계산했습니다.</p>';
+        } else if (touches2028) {
+          html += '<p class="small dim" style="margin:0.25rem 0 0">2028년 공휴일은 월력요항 발표 전이라 현행 규정으로 계산한 예정값입니다.</p>';
+        }
+        html += "</div>";
+        out.innerHTML = html;
+      }
+
+      // 남은 수업일수: 기준일(기본 오늘)까지 지난 수업일과 그 뒤로 남은 수업일을 센다.
+      // 기준일이 수업일이면 그날까지 지난 수업으로 센다 (출석부의 116일 / 34일 방식).
+      // 기간은 달력과 같은 시나리오 적용 개강일~수료일이라 일차 숫자가 달력과 일치한다.
+      function renderProgress(scenario) {
+        var out = document.getElementById("progress-output");
+        var input = directInput();
+        var asOf = document.getElementById("asof").value;
+        var asOfValid = /^\d{4}-\d{2}-\d{2}$/.test(asOf) && toKey(parseDate(asOf)) === asOf;
+        if (!input.dateValid || !input.daysValid) {
+          out.innerHTML = '<p class="small dim" style="margin:0.5rem 0 0">수료일과 수업일수를 입력하면 기준일 기준으로 지난 수업일과 남은 수업일을 보여줍니다.</p>';
+          return;
+        }
+        if (!asOfValid) {
+          out.innerHTML = '<p class="alert" role="alert">기준일 날짜를 골라 주세요.</p>';
+          return;
+        }
+        var completion = input.completion;
+        var adjusted = startDate(completion, input.days, scenario, state.bufferDays);
+        var tempMap = {};
+        enabledTemps().forEach(function (t) { tempMap[t.date] = t.label; });
+
+        var total = 0, passed = 0, asOfIndex = 0, nextClassDay = null, lastClassDay = null;
+        var cursor = parseDate(adjusted);
+        while (toKey(cursor) <= completion) {
+          var key = toKey(cursor);
+          if (isWorkday(key, scenario)) {
+            total += 1;
+            lastClassDay = key;
+            if (key <= asOf) passed += 1;
+            if (key === asOf) asOfIndex = total;
+            if (key > asOf && !nextClassDay) nextClassDay = key;
+          }
+          cursor.setDate(cursor.getDate() + 1);
+        }
+        var remaining = total - passed;
+        var pct = total > 0 ? (passed / total) * 100 : 0;
+        var pctText = (Math.round(pct * 10) / 10).toString().replace(/\.0$/, "");
+        function calendarDiff(from, to) {
+          return Math.round((parseDate(to) - parseDate(from)) / 86400000);
+        }
+
+        var status;
+        if (asOf < adjusted) {
+          status = "아직 개강 전입니다 · 개강일 " + formatDate(adjusted) +
+            "까지 달력으로 " + calendarDiff(asOf, adjusted) + "일 남았습니다";
+        } else if (asOf > completion) {
+          status = "수료일이 지났습니다 · 수료일로부터 달력으로 " + calendarDiff(completion, asOf) + "일 지났습니다";
+        } else if (remaining === 0) {
+          if (asOf === lastClassDay) {
+            status = "기준일이 마지막 수업일입니다 (수업 " + total + "일차)";
+          } else if (asOf === completion) {
+            status = "기준일이 수료일입니다 · 남은 수업은 없습니다";
+          } else {
+            status = "마지막 수업은 끝났습니다 · 수료일 " + formatDate(completion) +
+              "까지 달력으로 " + calendarDiff(asOf, completion) + "일 남았습니다";
+          }
+        } else if (asOfIndex > 0) {
+          status = (asOf === adjusted ? "기준일이 개강일입니다" : "기준일은 수업일입니다") +
+            " · 수업 " + asOfIndex + "일차 / 총 " + total + "일" +
+            " · 다음 수업일은 " + formatDate(nextClassDay);
+        } else {
+          var restReason = HOLIDAY_NAME[asOf] || tempMap[asOf] || "주말";
+          status = "기준일은 쉬는 날입니다 (" + restReason + ") · 다음 수업일은 " + formatDate(nextClassDay) +
+            " (수업 " + (passed + 1) + "일차)";
+        }
+
+        var meta = "기준일 " + formatDate(asOf) + " · " + formatDate(adjusted) + " 개강 → " +
+          formatDate(completion) + " 수료";
+        if (state.bufferDays > 0) meta += " · 예비 " + state.bufferDays + "일 포함";
+        else if (enabledTemps().length > 0) meta += " · 임시공휴일 시나리오 적용";
+        if (asOf <= completion) meta += " · 수료일까지 달력으로 " + calendarDiff(asOf, completion) + "일";
+
+        out.innerHTML =
+          '<div class="progress-stats" aria-live="polite">' +
+            '<div><span class="p-num">' + passed + '일</span><span class="p-label">지난 수업</span></div>' +
+            '<div class="remain"><span class="p-num">' + remaining + '일</span><span class="p-label">남은 수업</span></div>' +
+            '<div><span class="p-num">' + total + '일</span><span class="p-label">전체 수업</span></div>' +
+          "</div>" +
+          '<div class="progress-bar" role="progressbar" aria-label="수업 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' +
+            Math.round(pct) + '"><span style="width:' + pct + '%"></span></div>' +
+          '<p class="small" style="margin:0.5rem 0 0"><strong>진행률 ' + pctText + "%</strong>" +
+            ' <span class="dim">· ' + esc(status) + "</span></p>" +
+          '<p class="small dim" style="margin:0.25rem 0 0">' + esc(meta) + "</p>" +
+          '<p class="small dim" style="margin:0.25rem 0 0">기준일이 수업일이면 그날까지 지난 수업으로 셉니다.</p>';
+      }
+
+      // 달력 보기: 직접 계산 입력(수료일·수업일수)과 임시공휴일 시나리오를 그대로 반영한다.
+      var calCtx = null;
+
+      function shortHolidayName(name) {
+        if (name.indexOf("대체공휴일") === 0) return "대체공휴일";
+        if (name.indexOf("선거일") >= 0) return "선거일";
+        return name;
+      }
+
+      function dayDetailText(date) {
+        if (!calCtx) return formatDate(date);
+        var parts = [formatDate(date)];
+        if (date === calCtx.adjusted) parts.push("개강일");
+        if (date === calCtx.completion) parts.push("수료일");
+        if (calCtx.shift > 0 && date === calCtx.base) parts.push("기본 개강일 (시나리오 적용 전)");
+        if (calCtx.tempMap[date]) {
+          if (HOLIDAY_NAME[date] || isWeekend(date)) {
+            parts.push(calCtx.tempMap[date] + " (이미 쉬는 날이라 영향 없음)");
+          } else {
+            parts.push(calCtx.tempMap[date] + " · 쉬는 날");
+          }
+        }
+        if (HOLIDAY_NAME[date]) {
+          parts.push(HOLIDAY_NAME[date] + " · 쉬는 날");
+        } else if (isWeekend(date)) {
+          if (!calCtx.tempMap[date]) parts.push("주말 · 쉬는 날");
+        } else if (calCtx.classIndex[date]) {
+          parts.push("수업 " + calCtx.classIndex[date] + "일차 / 총 " + calCtx.totalClass + "일");
+        }
+        if (date === calCtx.today) parts.push("오늘");
+        if (date < calCtx.adjusted || date > calCtx.completion) parts.push("수업 기간 밖");
+        return parts.join(" · ");
+      }
+
+      function renderCalendar(scenario) {
+        var out = document.getElementById("calendar-output");
+        var detail = document.getElementById("cal-detail");
+        var input = directInput();
+        if (!input.dateValid || !input.daysValid) {
+          calCtx = null;
+          out.innerHTML = '<p class="small dim" style="margin:0.75rem 0 0">수료일과 수업일수를 입력하면 개강일부터 수료일까지 달력으로 보여줍니다.</p>';
+          detail.hidden = true;
+          return;
+        }
+        var completion = input.completion;
+        var days = input.days;
+        var base = startDate(completion, days, BASE_SET);
+        var adjusted = startDate(completion, days, scenario, state.bufferDays);
+        var shift = workdayShift(adjusted, base);
+
+        var tempMap = {};
+        enabledTemps().forEach(function (t) { tempMap[t.date] = t.label; });
+        function classify(key) {
+          if (HOLIDAY_NAME[key]) return "holiday";
+          if (tempMap[key] && !isWeekend(key)) return "temp";
+          if (isWeekend(key)) return "weekend";
+          return "class";
+        }
+
+        var classIndex = {};
+        var monthClass = {};
+        var counts = { "class": 0, weekend: 0, holiday: 0, temp: 0 };
+        var cursor = parseDate(adjusted);
+        while (toKey(cursor) <= completion) {
+          var key = toKey(cursor);
+          var kind = classify(key);
+          // 요약 개수는 직접 계산과 같은 기준: 주말에 겹친 공휴일은 주말로 센다.
+          if (isWeekend(key)) counts.weekend += 1;
+          else counts[kind] += 1;
+          if (kind === "class") {
+            classIndex[key] = counts["class"];
+            var mk = key.slice(0, 7);
+            monthClass[mk] = (monthClass[mk] || 0) + 1;
+          }
+          cursor.setDate(cursor.getDate() + 1);
+        }
+        var totalCalendar = counts["class"] + counts.weekend + counts.holiday + counts.temp;
+
+        calCtx = {
+          adjusted: adjusted, base: base, completion: completion, shift: shift,
+          tempMap: tempMap, classIndex: classIndex,
+          totalClass: counts["class"], today: toKey(new Date())
+        };
+
+        var adjDate = parseDate(adjusted);
+        var compDate = parseDate(completion);
+        var startMonth = new Date(adjDate.getFullYear(), adjDate.getMonth(), 1);
+        var endMonth = new Date(compDate.getFullYear(), compDate.getMonth(), 1);
+        var displayEnd = toKey(new Date(compDate.getFullYear(), compDate.getMonth() + 1, 0));
+        if (state.calSelected && (state.calSelected < toKey(startMonth) || state.calSelected > displayEnd)) {
+          state.calSelected = null;
+        }
+
+        var html = '<p class="small" style="margin:0.75rem 0 0"><strong>' +
+          formatDate(adjusted) + " 개강 → " + formatDate(completion) + " 수료</strong>" +
+          ' <span class="dim">· 수업 ' + counts["class"] + "일" +
+          (state.bufferDays > 0 ? " (예비 " + state.bufferDays + "일 포함)" : "") +
+          " · 주말 " + counts.weekend + "일 · 공휴일 " + counts.holiday + "일" +
+          (counts.temp > 0 ? " · 임시공휴일 " + counts.temp + "일" : "") +
+          " · 달력으로 " + totalCalendar + "일</span></p>";
+        if (shift > 0) {
+          html += '<p class="small dim" style="margin:0.25rem 0 0">시나리오로 기본 개강일 ' +
+            formatDate(base) + "보다 " + shift + "일 앞당겨졌습니다. 점선 표시가 기본 개강일입니다.</p>";
+        }
+
+        html += '<div class="cal-grid">';
+        for (var m = new Date(startMonth); m <= endMonth; m.setMonth(m.getMonth() + 1)) {
+          var year = m.getFullYear();
+          var month = m.getMonth();
+          var monthKey = year + "-" + String(month + 1).padStart(2, "0");
+          var daysInMonth = new Date(year, month + 1, 0).getDate();
+          var firstDow = new Date(year, month, 1).getDay();
+          html += '<section class="cal-month" aria-label="' + year + "년 " + (month + 1) + '월 달력">';
+          html += "<h3>" + year + "년 " + (month + 1) + "월" +
+            (monthClass[monthKey] ? '<span class="mcount">수업 ' + monthClass[monthKey] + "일</span>" : "") + "</h3>";
+          html += '<div class="cal-weekdays" aria-hidden="true">' + WEEKDAYS.map(function (w, i) {
+            return '<span class="' + (i === 0 ? "sun" : i === 6 ? "sat" : "") + '">' + w + "</span>";
+          }).join("") + "</div>";
+          html += '<div class="cal-days">';
+          for (var b = 0; b < firstDow; b++) html += '<span class="cal-blank" aria-hidden="true"></span>';
+          for (var d = 1; d <= daysInMonth; d++) {
+            var dateKey = monthKey + "-" + String(d).padStart(2, "0");
+            var dow = new Date(year, month, d).getDay();
+            var dayKind = classify(dateKey);
+            var classes = ["cal-day", dayKind];
+            if (dow === 0) classes.push("sun");
+            if (dow === 6) classes.push("sat");
+            if (dateKey < adjusted || dateKey > completion) classes.push("outside");
+            if (dateKey === adjusted) classes.push("start");
+            if (dateKey === completion) classes.push("end");
+            if (shift > 0 && dateKey === base && dateKey !== adjusted) classes.push("base-start");
+            if (dateKey === calCtx.today) classes.push("today");
+            if (dateKey === state.calSelected) classes.push("selected");
+            var sub = "";
+            if (dateKey === adjusted) sub = "개강";
+            else if (dateKey === completion) sub = "수료";
+            else if (dayKind === "holiday") sub = shortHolidayName(HOLIDAY_NAME[dateKey]);
+            else if (dayKind === "temp") sub = tempMap[dateKey].length <= 5 ? tempMap[dateKey] : "임시공휴일";
+            else if (dayKind === "class" && classIndex[dateKey]) sub = classIndex[dateKey] + "일차";
+            var label = dayDetailText(dateKey);
+            html += '<button type="button" class="' + classes.join(" ") + '" data-date="' + dateKey +
+              '" aria-pressed="' + (dateKey === state.calSelected) +
+              '" aria-label="' + esc(label) + '" title="' + esc(label) + '">' +
+              '<span class="dnum">' + d + '</span><span class="cal-sub">' + esc(sub) + "</span></button>";
+          }
+          html += "</div></section>";
+        }
+        html += "</div>";
+        out.innerHTML = html;
+
+        detail.hidden = false;
+        detail.textContent = state.calSelected
+          ? dayDetailText(state.calSelected)
+          : "날짜를 누르면 그날이 수업 몇 일차인지, 무슨 공휴일인지 보여줍니다.";
+
+        out.querySelectorAll(".cal-day").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            state.calSelected = btn.dataset.date;
+            out.querySelectorAll(".cal-day.selected").forEach(function (el) {
+              el.classList.remove("selected");
+              el.setAttribute("aria-pressed", "false");
+            });
+            btn.classList.add("selected");
+            btn.setAttribute("aria-pressed", "true");
+            detail.textContent = dayDetailText(state.calSelected);
+          });
+        });
+      }
+
+      function tempNote(temp, cells) {
+        if (isWeekend(temp.date)) return "주말이라 개강일에 영향 없음";
+        if (HOLIDAY_NAME[temp.date]) return "이미 공휴일(" + HOLIDAY_NAME[temp.date] + ")이라 영향 없음";
+        var withThis = {};
+        Object.keys(BASE_SET).forEach(function (k) { withThis[k] = true; });
+        withThis[temp.date] = true;
+        var affected = cells.filter(function (c) {
+          return startDate(c.completion, c.days, withThis) !== c.base;
+        }).length;
+        return affected > 0 ? "개강일 " + affected + "개에 영향" : "수업 기간 밖이라 영향 없음";
+      }
+
+      function render() {
+        var cells = computeCells();
+        var scenario = scenarioSet();
+        var changed = cells.filter(function (c) { return c.shift > 0; }).length;
+        var active = scenarioActive();
+
+        renderDirect(scenario);
+        renderProgress(scenario);
+        renderCalendar(scenario);
+        renderShare();
+
+        document.getElementById("clear-scenario").hidden = !active;
+        document.getElementById("oct6-preset").hidden =
+          state.tempHolidays.some(function (t) { return t.date === "2028-10-06"; });
+
+        var listArea = document.getElementById("temp-list-area");
+        if (state.tempHolidays.length === 0) {
+          listArea.innerHTML = '<p class="small dim" style="margin:0.75rem 0 0">아직 넣은 임시공휴일이 없습니다. 날짜를 추가하면 48개 개강일 중 움직이는 것만 붉게 표시됩니다.</p>';
+        } else {
+          var sorted = state.tempHolidays.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+          listArea.innerHTML = '<ul class="temp-list">' + sorted.map(function (t) {
+            return "<li>" +
+              '<button type="button" class="switch" role="switch" aria-checked="' + t.enabled + '" data-toggle="' + t.id +
+                '" aria-label="' + esc(formatDateShort(t.date) + " " + t.label) + ' 적용 여부"></button>' +
+              '<div class="temp-info' + (t.enabled ? "" : " off") + '">' +
+                '<p class="small" style="font-weight:600"><span class="red">' + formatDate(t.date) + "</span> " + esc(t.label) + "</p>" +
+                '<p class="sub">' + esc(tempNote(t, cells)) + "</p>" +
+              "</div>" +
+              '<button type="button" class="delete-btn" data-delete="' + t.id +
+                '" aria-label="' + esc(formatDateShort(t.date) + " " + t.label) + ' 삭제">삭제</button>' +
+              "</li>";
+          }).join("") + "</ul>";
+          listArea.querySelectorAll("[data-toggle]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var t = state.tempHolidays.find(function (x) { return x.id === Number(btn.dataset.toggle); });
+              if (t) { t.enabled = !t.enabled; render(); }
+            });
+          });
+          listArea.querySelectorAll("[data-delete]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              state.tempHolidays = state.tempHolidays.filter(function (x) { return x.id !== Number(btn.dataset.delete); });
+              render();
+            });
+          });
+        }
+
+        document.querySelectorAll("#buffer-group button").forEach(function (btn) {
+          btn.setAttribute("aria-pressed", state.bufferDays === Number(btn.dataset.days) ? "true" : "false");
+        });
+        document.querySelectorAll("#year-group button").forEach(function (btn) {
+          btn.setAttribute("aria-pressed", state.year === Number(btn.dataset.year) ? "true" : "false");
+        });
+
+        document.getElementById("status").textContent = active
+          ? "임시공휴일 " + enabledTemps().length + "일" +
+            (state.bufferDays > 0 ? " + 예비 " + state.bufferDays + "일" : "") +
+            " 적용 중 · 개강일 " + changed + "개 변동"
+          : "기본 개강일 (임시공휴일 없음)";
+        document.getElementById("year-note").hidden = state.year !== 2028;
+
+        var completions = COMPLETION_DATES[state.year];
+        var yearCells = cells.filter(function (c) { return c.completion.indexOf(String(state.year)) === 0; });
+        function findCell(completion, hours) {
+          return yearCells.find(function (c) { return c.completion === completion && c.hours === hours; });
+        }
+
+        var table = "<table><thead><tr><th>수료일</th>" + COURSE_HOURS.map(function (hours) {
+          return "<th>" + hours.toLocaleString() + '시간<span class="sub">' + courseDays(hours) + "일</span></th>";
+        }).join("") + "</tr></thead><tbody>";
+        completions.forEach(function (completion) {
+          table += '<tr><th style="white-space:nowrap">' + formatDate(completion) + "</th>";
+          COURSE_HOURS.forEach(function (hours) {
+            var cell = findCell(completion, hours);
+            table += '<td class="' + (cell.shift > 0 ? "shifted" : "") + '">' + cellHtml(cell) + "</td>";
+          });
+          table += "</tr>";
+        });
+        table += "</tbody></table>";
+        document.getElementById("table-wrap").innerHTML = table;
+
+        document.getElementById("mobile-cards").innerHTML = completions.map(function (completion) {
+          var rows = COURSE_HOURS.map(function (hours) {
+            var cell = findCell(completion, hours);
+            return '<li class="' + (cell.shift > 0 ? "shifted" : "") + '">' +
+              '<span class="hours">' + hours.toLocaleString() + "시간 · " + cell.days + "일</span>" +
+              '<span class="cell">' + cellHtml(cell) + "</span></li>";
+          }).join("");
+          return '<section class="card" aria-label="' + formatDate(completion) + ' 수료 개강일">' +
+            "<h3>수료 " + formatDate(completion) + "</h3><ul>" + rows + "</ul></section>";
+        }).join("");
+      }
+
+      function setNotice(text) {
+        var el = document.getElementById("notice");
+        el.textContent = text;
+        el.hidden = !text;
+      }
+
+      function addTemp(date, label) {
+        var existing = state.tempHolidays.find(function (t) { return t.date === date; });
+        if (existing) {
+          existing.enabled = true;
+          existing.label = label;
+          setNotice(formatDateShort(date) + " 항목이 이미 있어 다시 켰습니다.");
+        } else {
+          state.tempHolidays.push({ id: state.nextId++, date: date, label: label, enabled: true });
+          setNotice(formatDateShort(date) + " " + label + "을(를) 적용했습니다.");
+        }
+        render();
+      }
+
+      // 초기 컨트롤 구성
+      document.getElementById("presets").innerHTML = DAY_PRESETS.map(function (preset) {
+        return '<button type="button" class="preset" data-days="' + preset + '" aria-pressed="false" aria-label="수업일수 ' +
+          preset + "일 (" + HOURS_BY_DAYS[preset].toLocaleString() + '시간)">' + preset + "일</button>";
+      }).join("");
+      document.querySelectorAll("#presets .preset").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.getElementById("days").value = btn.dataset.days;
+          render();
+        });
+      });
+
+      document.getElementById("buffer-group").innerHTML = [0, 1, 2, 3, 4, 5].map(function (days) {
+        return '<button type="button" data-days="' + days + '" aria-pressed="false" aria-label="예비일수 ' + days + '일">' + days + "일</button>";
+      }).join("");
+      document.querySelectorAll("#buffer-group button").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          state.bufferDays = Number(btn.dataset.days);
+          render();
+        });
+      });
+
+      document.getElementById("year-group").innerHTML = [2027, 2028].map(function (y) {
+        return '<button type="button" data-year="' + y + '" aria-pressed="false">' + y + "년 수료</button>";
+      }).join("");
+      document.querySelectorAll("#year-group button").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          state.year = Number(btn.dataset.year);
+          render();
+        });
+      });
+
+      document.getElementById("holiday-list").innerHTML = [2026, 2027, 2028].map(function (y) {
+        var chips = HOLIDAYS.filter(function (h) { return h[0].indexOf(String(y)) === 0; }).map(function (h) {
+          return '<li><span class="d">' + formatDateShort(h[0]) + "</span> " + esc(h[1]) + "</li>";
+        }).join("");
+        return '<div class="holiday-year"><h3>' + y + "년" + (y === 2028 ? " (예정)" : "") +
+          '</h3><ul class="chips">' + chips + "</ul></div>";
+      }).join("");
+
+      document.getElementById("completion").addEventListener("input", render);
+      document.getElementById("days").addEventListener("input", render);
+      document.getElementById("asof").value = toKey(new Date());
+      document.getElementById("asof").addEventListener("input", render);
+      document.getElementById("asof-today").addEventListener("click", function () {
+        document.getElementById("asof").value = toKey(new Date());
+        render();
+      });
+
+      document.getElementById("temp-form").addEventListener("submit", function (event) {
+        event.preventDefault();
+        var date = document.getElementById("temp-date").value;
+        var label = document.getElementById("temp-label").value.trim();
+        var errorEl = document.getElementById("form-error");
+        if (!date) {
+          errorEl.textContent = "임시공휴일 날짜를 골라 주세요.";
+          errorEl.hidden = false;
+          return;
+        }
+        if (!label) {
+          errorEl.textContent = "이름을 입력해 주세요. 예: 임시공휴일";
+          errorEl.hidden = false;
+          return;
+        }
+        errorEl.hidden = true;
+        document.getElementById("temp-date").value = "";
+        addTemp(date, label);
+      });
+
+      document.getElementById("oct6-preset").addEventListener("click", function () {
+        addTemp("2028-10-06", "추석 연휴 뒤 임시공휴일");
+      });
+
+      document.getElementById("clear-scenario").addEventListener("click", function () {
+        state.tempHolidays = [];
+        state.bufferDays = 0;
+        setNotice("시나리오를 껐습니다. 기본 개강일입니다.");
+        render();
+      });
+
+      document.getElementById("csv-btn").addEventListener("click", function () {
+        var cells = computeCells();
+        var header = "수료일,과정시간,수업일수,기본 개강일,조정 개강일,앞당김(근무일)";
+        var lines = cells.map(function (c) {
+          return [c.completion, c.hours + "시간", c.days + "일", c.base, c.adjusted,
+            c.shift > 0 ? c.shift + "일" : "-"].join(",");
+        });
+        var blob = new Blob(["\uFEFF" + [header].concat(lines).join("\n")], { type: "text/csv;charset=utf-8" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = "과정평가-개강일.csv";
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      document.getElementById("share-copy").addEventListener("click", copyShareLink);
+      document.getElementById("share-link").addEventListener("click", function (event) {
+        event.target.select();
+      });
+      if (navigator.share) {
+        var shareSheetBtn = document.getElementById("share-sheet");
+        shareSheetBtn.hidden = false;
+        shareSheetBtn.addEventListener("click", function () {
+          var link = shareLink();
+          if (!link) return;
+          navigator.share({
+            title: "과정평가 개강일 계산기",
+            text: shareSummary(),
+            url: link
+          }).catch(function () { /* 사용자가 공유를 취소한 경우 */ });
+        });
+      }
+
+      applySharedParams();
+      render();
+    </script>
+  </body>
+</html>
